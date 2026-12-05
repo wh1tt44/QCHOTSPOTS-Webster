@@ -1,1 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QCHotspots — Quad Cities Weekend Guide, Events & Nightlife</title>
+  <!-- GSAP & ScrollTrigger (Free Commercial License) -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.1/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.1/dist/ScrollTrigger.min.js"></script>
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #121622;
+      --surface-2: #1a2032;
+      --border: #273049;
+      --text: #f3f5f9;
+      --muted: #9aa5be;
+      --accent: #ff4d4d;
+      --accent-glow: rgba(255, 77, 77, 0.35);
+      --gold: #fbbf24;
+      --river: #1e3a5f;
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Top Navigation */
+    header {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 5%;
+      background: rgba(9, 11, 16, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .logo span { color: var(--accent); }
+    .nav-actions { display: flex; gap: 0.75rem; }
+    .btn {
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 18px var(--accent-glow);
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+    /* Hero Intro */
+    .hero {
+      min-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 7rem 5% 3rem;
+      background: radial-gradient(circle at 50% 30%, rgba(255, 77, 77, 0.14), transparent 60%);
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(255, 77, 77, 0.12);
+      border: 1px solid rgba(255, 77, 77, 0.4);
+      color: #ff8585;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 1.25rem;
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem, 5.5vw, 4.4rem);
+      font-weight: 900;
+      line-height: 1.08;
+      max-width: 820px;
+      margin-bottom: 1.25rem;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1.15rem;
+      max-width: 600px;
+      margin-bottom: 2rem;
+    }
+    .scroll-cue {
+      margin-top: 2rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      animation: bounce 2s infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(6px); }
+    }
+
+    /* SCROLL-ANIMATED QC ROUTE SECTION */
+    #tour-wrapper {
+      position: relative;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      background: #07090e;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .tour-hud {
+      position: absolute;
+      top: 5.5rem;
+      left: 5%;
+      z-index: 20;
+    }
+    .tour-hud h2 { font-size: 1.4rem; font-weight: 800; }
+    .tour-hud p { color: var(--muted); font-size: 0.9rem; }
+
+    /* Stylized QC Map SVG */
+    .qc-map-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    svg#qc-svg {
+      width: 100%;
+      height: 100%;
+      max-width: 1200px;
+    }
+    .city-label {
+      fill: #64748b;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .pin-dot { fill: var(--accent); }
+
+    /* Premiere Sponsor Cards (Triggered on Scroll) */
+    .sponsor-card {
+      position: absolute;
+      right: 6%;
+      bottom: 8%;
+      width: min(390px, 88vw);
+      background: rgba(18, 22, 34, 0.95);
+      border: 1px solid var(--gold);
+      border-radius: 16px;
+      padding: 1.25rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      opacity: 0;
+      transform: translateY(40px) scale(0.96);
+      pointer-events: none;
+      z-index: 30;
+    }
+    .sponsor-card.active { pointer-events: auto; }
+    .sponsor-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(251, 191, 36, 0.12);
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      margin-bottom: 0.65rem;
+    }
+    .video-preview {
+      width: 100%;
+      height: 170px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1f2937, #111827);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0.85rem;
+      margin-bottom: 0.85rem;
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    .video-preview::after {
+      content: "▶ LOOPING REEL • SHOT BY DEVO VISUALS";
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(0,0,0,0.65);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      align-self: flex-start;
+    }
+    .sponsor-card h3 { font-size: 1.25rem; margin-bottom: 0.25rem; }
+    .sponsor-card p { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.85rem; }
+
+    /* CALENDAR & DIRECTORY SECTION */
+    .section {
+      padding: 5rem 5%;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .section-header h2 { font-size: 2rem; font-weight: 800; }
+    .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .filter-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .filter-btn.active, .filter-btn:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .events-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.25rem;
+    }
+    .event-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease;
+    }
+    .event-card:hover { transform: translateY(-3px); }
+    .event-card.boosted {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(251, 191, 36, 0.08), var(--surface));
+    }
+    .event-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .boost-pill {
+      color: var(--gold);
+      background: rgba(251, 191, 36, 0.15);
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+    }
+    .event-card h3 { font-size: 1.15rem; margin-bottom: 0.4rem; }
+    .event-venue { font-size: 0.88rem; color: var(--muted); margin-bottom: 0.75rem; }
+    .event-desc { font-size: 0.9rem; color: #cbd5e1; margin-bottom: 1rem; }
+
+    /* Pricing & Packages Section */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.25rem;
+      margin-top: 2rem;
+    }
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+    }
+    .price-card.featured { border-color: var(--accent); }
+    .price-amount { font-size: 2rem; font-weight: 900; margin: 0.5rem 0; }
+    .price-amount span { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+    .price-card ul { list-style: none; margin: 1rem 0 1.5rem; color: var(--muted); font-size: 0.9rem; }
+    .price-card li { margin-bottom: 0.45rem; }
+
+    /* Submission Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      width: 100%;
+      max-width: 480px;
+    }
+    .modal h3 { margin-bottom: 0.35rem; }
+    .modal p { color: var(--muted); font-size: 0.88rem; margin-bottom: 1.25rem; }
+    .form-group { margin-bottom: 0.9rem; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    footer {
+      text-align: center;
+      padding: 3rem 5%;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header>
+    <div class="logo">QC<span>Hotspots</span></div>
+    <div class="nav-actions">
+      <a href="#calendar-section" class="btn btn-ghost">Skip to Calendar</a>
+      <button class="btn btn-primary" onclick="openModal()">+ Post Event Free</button>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="badge">Davenport • Bettendorf • Moline • Rock Island</div>
+    <h1>Everything Happening in the Quad Cities. One Spot.</h1>
+    <p>Scroll the river route to discover featured local hotspots, weekend specials, and the live community event calendar.</p>
+    <div class="nav-actions">
+      <a href="#tour-wrapper" class="btn btn-primary">Start QC Route Tour</a>
+      <a href="#advertise-section" class="btn btn-ghost">Feature Your Business</a>
+    </div>
+    <div class="scroll-cue">↓ Scroll to tour the Quad Cities ↓</div>
+  </section>
+
+  <!-- SCROLL-ANIMATED QC MAP TOUR (HIGHEST AD PACKAGE SHOWCASE) -->
+  <section id="tour-wrapper">
+    <div class="tour-hud">
+      <h2>Live Quad Cities Route</h2>
+      <p id="route-status">Keep scrolling to cruise from Downtown Davenport across the river...</p>
+    </div>
+
+    <div class="qc-map-stage">
+      <svg id="qc-svg" viewBox="0 0 1000 600" fill="none">
+        <!-- Stylized Mississippi River -->
+        <path d="M 0 310 Q 280 260, 520 320 T 1000 290" stroke="#1e3a5f" stroke-width="58" stroke-linecap="round" />
+        <text x="420" y="325" fill="#4b7bb5" font-size="13" font-weight="700" letter-spacing="4">MISSISSIPPI RIVER</text>
+
+        <!-- QC Neighborhood Labels -->
+        <text x="150" y="160" class="city-label">Downtown Davenport</text>
+        <text x="430" y="130" class="city-label">Village of East Davenport</text>
+        <text x="720" y="150" class="city-label">Bettendorf</text>
+        <text x="210" y="470" class="city-label">Rock Island</text>
+        <text x="640" y="460" class="city-label">Moline</text>
+
+        <!-- Animated Route Path -->
+        <path id="tour-path" d="M 210 190 L 490 160 L 760 180 L 680 420 L 260 430" stroke="#ff4d4d" stroke-width="5" stroke-dasharray="1400" stroke-dashoffset="1400" stroke-linecap="round" />
+
+        <!-- Waypoint Pins -->
+        <circle cx="210" cy="190" r="10" class="pin-dot" />
+        <circle cx="490" cy="160" r="10" class="pin-dot" />
+        <circle cx="760" cy="180" r="10" class="pin-dot" />
+        <circle cx="680" cy="420" r="10" class="pin-dot" />
+        <circle cx="260" cy="430" r="10" class="pin-dot" />
+      </svg>
+    </div>
+
+    <!-- Premiere Sponsor Stop 1 (Davenport) -->
+    <div class="sponsor-card" id="stop-1">
+      <div class="sponsor-tag">★ Premiere Route Sponsor • Davenport</div>
+      <div class="video-preview">
+        <span style="font-weight:800; font-size:1.1rem;">[Your Featured Bar / Coffee Video Here]</span>
+      </div>
+      <h3>Downtown Davenport Spotlight</h3>
+      <p>Your highest-tier ad placement: every visitor scrolling to the QC calendar tours right through your venue's Reel.</p>
+      <a href="#advertise-section" class="btn btn-primary" style="display:inline-block; width:100%; text-align:center;">Claim This Route Stop</a>
+    </div>
+
+    <!-- Premiere Sponsor Stop 2 (Bettendorf / East Davenport) -->
+    <div class="sponsor-card" id="stop-2">
+      <div class="sponsor-tag">★ Premiere Route Sponsor • Bettendorf</div>
+      <div class="video-preview">
+        <span style="font-weight:800; font-size:1.1rem;">[Your Featured Restaurant / Event Reel]</span>
+      </div>
+      <h3>Bettendorf & East Village Stop</h3>
+      <p>Includes custom vertical video production by <strong>Devo Visuals</strong> + pinned placement on the interactive map.</p>
+      <a href="#advertise-section" class="btn btn-primary" style="display:inline-block; width:100%; text-align:center;">Claim This Route Stop</a>
+    </div>
+
+    <!-- Premiere Sponsor Stop 3 (Moline / Rock Island) -->
+    <div class="sponsor-card" id="stop-3">
+      <div class="sponsor-tag">★ Premiere Route Sponsor • Illinois Side</div>
+      <div class="video-preview">
+        <span style="font-weight:800; font-size:1.1rem;">[Your Featured Nightlife / Venue Reel]</span>
+      </div>
+      <h3>Moline & Rock Island Hotspot</h3>
+      <p>Drive Friday & Saturday night crowds straight from QCHotspots to your front door.</p>
+      <a href="#calendar-section" class="btn btn-primary" style="display:inline-block; width:100%; text-align:center;">Continue to Event Calendar ↓</a>
+    </div>
+  </section>
+
+  <!-- LIVE COMMUNITY CALENDAR SECTION -->
+  <section class="section" id="calendar-section">
+    <div class="section-header">
+      <div>
+        <h2>Quad Cities Event Calendar</h2>
+        <p style="color:var(--muted);">Updated weekly. Free for local spots to submit (moderated before posting).</p>
+      </div>
+      <div class="filters">
+        <button class="filter-btn active" onclick="filterEvents('all', this)">All QC</button>
+        <button class="filter-btn" onclick="filterEvents('Davenport', this)">Davenport</button>
+        <button class="filter-btn" onclick="filterEvents('Moline', this)">Moline</button>
+        <button class="filter-btn" onclick="filterEvents('Bettendorf', this)">Bettendorf</button>
+        <button class="filter-btn" onclick="filterEvents('Nightlife', this)">Nightlife & Music</button>
+      </div>
+    </div>
+
+    <div class="events-grid" id="events-grid"></div>
+  </section>
+
+  <!-- ADVERTISE / VALUE LADDER SECTION -->
+  <section class="section" id="advertise-section">
+    <div class="section-header">
+      <div>
+        <h2>Feature Your Spot on QCHotspots</h2>
+        <p style="color:var(--muted);">Start free on our calendar, boost a big weekend, or book a full shoot with Devo Visuals.</p>
+      </div>
+    </div>
+
+    <div class="pricing-grid">
+      <div class="price-card">
+        <h4>Community Listing</h4>
+        <div class="price-amount">$0 <span>/ forever</span></div>
+        <ul>
+          <li>✓ Listed on the live QC calendar</li>
+          <li>✓ Reviewed & approved within 24 hrs</li>
+          <li>✓ Direct link to your IG or event page</li>
+        </ul>
+        <button class="btn btn-ghost" style="width:100%;" onclick="openModal()">Submit Free Event</button>
+      </div>
+
+      <div class="price-card">
+        <h4>Weekend Event Boost</h4>
+        <div class="price-amount">$50 <span>/ one-time</span></div>
+        <ul>
+          <li>✓ Gold "Featured" pin at top of calendar</li>
+          <li>✓ Shared in Thursday QC Weekend Reel</li>
+          <li>✓ Story tag to local QC followers</li>
+        </ul>
+        <a href="mailto:hello@qchotspots.com?subject=Weekend%20Boost%20Inquiry" class="btn btn-ghost" style="display:block; text-align:center;">Book Weekend Boost</a>
+      </div>
+
+      <div class="price-card featured">
+        <h4>Premiere Route Stop</h4>
+        <div class="price-amount">$350 <span>/ month</span></div>
+        <ul>
+          <li>✓ Featured video stop on QC scroll map</li>
+          <li>✓ Monthly vertical Reel shot on-site</li>
+          <li>✓ Unlimited priority calendar listings</li>
+        </ul>
+        <a href="mailto:hello@qchotspots.com?subject=Premiere%20Route%20Stop" class="btn btn-primary" style="display:block; text-align:center;">Claim Route Stop</a>
+      </div>
+
+      <div class="price-card">
+        <h4>Devo Visuals Production</h4>
+        <div class="price-amount">$1,000+ <span>/ package</span></div>
+        <ul>
+          <li>✓ Full commercial photo & Reel shoot</li>
+          <li>✓ Content delivered for your own channels</li>
+          <li>✓ Includes Premiere QCHotspots placement</li>
+        </ul>
+        <a href="mailto:hello@qchotspots.com?subject=Devo%20Visuals%20Production" class="btn btn-ghost" style="display:block; text-align:center;">Book Devo Visuals</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>© 2026–2027 QCHotspots • Visual Production Powered by <strong>Devo Visuals</strong> • Quad Cities, IA/IL</p>
+  </footer>
+
+  <!-- FREE SUBMISSION MODAL -->
+  <div class="modal-backdrop" id="submit-modal">
+    <div class="modal">
+      <h3>Submit a QC Event (Free)</h3>
+      <p>Submissions go to our moderation queue (live demo adds directly below).</p>
+      <form id="event-form">
+        <div class="form-group">
+          <label>Event Title</label>
+          <input type="text" id="ev-title" placeholder="e.g., Live Acoustic Night & Taco Specials" required />
+        </div>
+        <div class="form-group">
+          <label>Venue Name</label>
+          <input type="text" id="ev-venue" placeholder="e.g., Downtown Davenport Taproom" required />
+        </div>
+        <div class="form-group">
+          <label>City / Category</label>
+          <select id="ev-city">
+            <option value="Davenport">Davenport</option>
+            <option value="Moline">Moline</option>
+            <option value="Bettendorf">Bettendorf</option>
+            <option value="Nightlife">Nightlife & Music</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date & Time</label>
+          <input type="text" id="ev-date" placeholder="e.g., Fri, Dec 12 • 8:00 PM" required />
+        </div>
+        <div class="form-group">
+          <label>Short Details</label>
+          <textarea id="ev-desc" rows="2" placeholder="What's happening, drink specials, cover charge..."></textarea>
+        </div>
+        <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit for Approval</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // 1. Seeded Quad Cities Events Data
+    const eventsData = [
+      {
+        title: "Laugh QC: Thursday Night Comedy Series",
+        venue: "Adler Theatre • Davenport",
+        city: "Davenport",
+        date: "Thu, Dec 11 • 7:30 PM",
+        desc: "Live stand-up comedy night in the heart of Downtown Davenport.",
+        boosted: true
+      },
+      {
+        title: "Quad City Storm Hockey Night",
+        venue: "Vibrant Arena at The MARK • Moline",
+        city: "Moline",
+        date: "Fri, Dec 18 • 7:10 PM",
+        desc: "Friday night home ice matchup vs. Athens Rock Lobsters.",
+        boosted: true
+      },
+      {
+        title: "Winter Classic Tournament Weekend",
+        venue: "TBK Bank Sports Complex • Bettendorf",
+        city: "Bettendorf",
+        date: "Dec 11 – Dec 13 • All Day",
+        desc: "Thousands of families and visitors in Bettendorf—check local food & drink specials.",
+        boosted: false
+      },
+      {
+        title: "Icestravaganza 2027",
+        venue: "Freight House • Downtown Davenport",
+        city: "Davenport",
+        date: "Jan 15 – Jan 17, 2027",
+        desc: "Annual outdoor winter celebration with carved ice sculptures, lights, and local drinks.",
+        boosted: true
+      },
+      {
+        title: "Late Night DJ & Craft Cocktails",
+        venue: "Downtown Rock Island District",
+        city: "Nightlife",
+        date: "Every Saturday • 10:00 PM",
+        desc: "No cover before 11 PM. Local resident DJs spinning all night.",
+        boosted: false
+      }
+    ];
+
+    function renderEvents(filter = "all") {
+      const grid = document.getElementById("events-grid");
+      grid.innerHTML = "";
+      const filtered = eventsData
+        .filter(ev => filter === "all" || ev.city === filter)
+        .sort((a, b) => b.boosted - a.boosted); // Boosted events stay at the top
+
+      filtered.forEach(ev => {
+        const card = document.createElement("div");
+        card.className = `event-card ${ev.boosted ? "boosted" : ""}`;
+        card.innerHTML = `
+          <div>
+            <div class="event-meta">
+              <span>${ev.date}</span>
+              ${ev.boosted ? '<span class="boost-pill">★ FEATURED</span>' : `<span>${ev.city}</span>`}
+            </div>
+            <h3>${ev.title}</h3>
+            <div class="event-venue">📍 ${ev.venue}</div>
+            <p class="event-desc">${ev.desc}</p>
+          </div>
+          <a href="#advertise-section" class="btn btn-ghost" style="text-align:center; font-size:0.82rem;">View Details / Directions</a>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function filterEvents(category, btn) {
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderEvents(category);
+    }
+
+    // 2. Modal & Live Submission Handling
+    function openModal() { document.getElementById("submit-modal").classList.add("open"); }
+    function closeModal() { document.getElementById("submit-modal").classList.remove("open"); }
+
+    document.getElementById("event-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      eventsData.unshift({
+        title: document.getElementById("ev-title").value,
+        venue: document.getElementById("ev-venue").value,
+        city: document.getElementById("ev-city").value,
+        date: document.getElementById("ev-date").value,
+        desc: document.getElementById("ev-desc").value || "Community submitted event.",
+        boosted: false
+      });
+      renderEvents("all");
+      closeModal();
+      e.target.reset();
+      document.getElementById("calendar-section").scrollIntoView({ behavior: "smooth" });
+    });
+
+    // 3. GSAP ScrollTrigger Route Animation
+    gsap.registerPlugin(ScrollTrigger);
+
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: "#tour-wrapper",
+        start: "top top",
+        end: "+=3000", // Length of scroll tour
+        scrub: 1,
+        pin: true
+      }
+    });
+
+    // Draw line across QC & reveal Premiere Route Sponsors sequentially
+    tl.to("#tour-path", { strokeDashoffset: 900, duration: 1 })
+      .to("#stop-1", { opacity: 1, y: 0, scale: 1, duration: 0.6, onStart: () => setActiveStop("stop-1") })
+      .to("#stop-1", { opacity: 0, y: -30, duration: 0.5 }, "+=0.6")
+      .to("#tour-path", { strokeDashoffset: 450, duration: 1 })
+      .to("#stop-2", { opacity: 1, y: 0, scale: 1, duration: 0.6, onStart: () => setActiveStop("stop-2") })
+      .to("#stop-2", { opacity: 0, y: -30, duration: 0.5 }, "+=0.6")
+      .to("#tour-path", { strokeDashoffset: 0, duration: 1 })
+      .to("#stop-3", { opacity: 1, y: 0, scale: 1, duration: 0.6, onStart: () => setActiveStop("stop-3") });
+
+    function setActiveStop(id) {
+      document.querySelectorAll(".sponsor-card").forEach(c => c.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    renderEvents();
+  </script>
+</body>
+</html>
