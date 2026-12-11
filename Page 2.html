@@ -1,0 +1,443 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+
+/* ---------- Data ---------- */
+// description = short blurb written by the business owner.
+// Walkthrough badges are gated: shown only when isFeatured && hasWalkthroughVideo.
+export const PLACES = [
+  { id: "roam-pour", description: "Small-batch espresso and a slow-morning patio by the river. We bake the scones every dawn.", name: "Roam & Pour", city: "Davenport", category: "Coffee", vibe: "This Weekend", isFeatured: true, hasWalkthroughVideo: true, image: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=400&q=70" },
+  { id: "bass-street-tacos", description: "Family-run taco window with handmade tortillas, al pastor off the spit and a salsa bar you can't skip.", name: "Bass St. Street Tacos", city: "Moline", category: "Food & Drinks", vibe: "Tonight", isFeatured: true, hasWalkthroughVideo: true, image: "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=400&q=70" },
+  { id: "district-vinyl-lounge", description: "Listening-room bar spinning vinyl all night. Craft cocktails, low light, no TVs.", name: "District Vinyl Lounge", city: "Rock Island", category: "Nightlife", vibe: "This Weekend", isFeatured: true, hasWalkthroughVideo: false, image: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=400&q=70" },
+  { id: "riverbend-roasters", description: "Local roaster with a quiet back room for laptops and a pour-over menu that changes weekly.", name: "Riverbend Roasters", city: "Bettendorf", category: "Coffee", vibe: "Tonight", isFeatured: false, hasWalkthroughVideo: true, image: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=400&q=70" },
+  { id: "village-tap-arcade", description: "Twenty taps, forty cabinets and a pinball league every Thursday. Bring quarters or don't.", name: "Village Tap & Arcade", city: "Davenport", category: "Nightlife", vibe: "This Weekend", isFeatured: false, hasWalkthroughVideo: false, image: "https://images.unsplash.com/photo-1572116469696-31de0f17cc34?auto=format&fit=crop&w=400&q=70" },
+  { id: "quad-noodle-bar", description: "Hand-pulled noodles and pan-fried dumplings, made in front of you. Cash-friendly, fast, filling.", name: "Quad Noodle & Dumpling", city: "East Moline", category: "Food & Drinks", vibe: "Tonight", isFeatured: false, hasWalkthroughVideo: false, image: "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=400&q=70" },
+];
+
+const FILTERS = ["All", "Tonight", "This Weekend", "Coffee", "Food & Drinks", "Nightlife"];
+const matches = (p, f) => f === "All" || p.category === f || p.vibe === f;
+const showWalkthrough = (p) => p.isFeatured && p.hasWalkthroughVideo;
+const byId = (id) => PLACES.find((p) => p.id === id);
+
+/* ---------- 3D tilt (rAF, transform-only for 60fps) ---------- */
+function useTilt(max = 9) {
+  const ref = useRef(null);
+  const raf = useRef(0);
+  const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const apply = (rx, ry, z) => {
+    cancelAnimationFrame(raf.current);
+    raf.current = requestAnimationFrame(() => {
+      if (ref.current) ref.current.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) translateZ(${z}px)`;
+    });
+  };
+  const reset = () => apply(0, 0, 0);
+  const onPointerMove = (e) => {
+    if (reduce) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    apply(-y * max * 2, x * max * 2, 10);
+  };
+  return { ref, handlers: { onPointerMove, onPointerLeave: reset, onPointerUp: reset, onPointerCancel: reset } };
+}
+
+/* ---------- Bubble ---------- */
+function Bubble({ place, wished, been, onOpen, onWish, onBeen, compact }) {
+  const { ref, handlers } = useTilt();
+  return (
+    <div className={`bubble ${compact ? "bubble-grid" : ""}`} ref={ref} {...handlers}>
+      <button type="button" className="bubble-open" onClick={() => onOpen(place)} aria-label={`Open ${place.name}`}>
+        <span className="ring">
+          <img src={place.image} alt="" loading="lazy" draggable="false" />
+          {showWalkthrough(place) && <span className="badge">Walkthrough</span>}
+        </span>
+        <span className="b-body">
+          <span className="b-name">{place.name}</span>
+          <span className="b-meta">{place.city}, {place.category}</span>
+          {place.description && <span className="b-desc">{place.description}</span>}
+        </span>
+      </button>
+      <div className="b-actions">
+        <button type="button" className={`mini ${wished ? "on" : ""}`} onClick={() => onWish(place.id)}>
+          {wished ? "★ Wishlist" : "+ Wishlist"}
+        </button>
+        <button type="button" className={`mini ${been ? "been" : ""}`} onClick={() => onBeen(place.id)}>
+          {been ? "✓ Been" : "Been"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Spin the wheel ---------- */
+const polar = (r, deg) => [r * Math.sin((deg * Math.PI) / 180), -r * Math.cos((deg * Math.PI) / 180)];
+const SHADES = ["#fbbf24", "#2a2118", "#f59e0b", "#1c1710", "#d97706", "#33271a"];
+
+function Wheel({ spots, rotation, spinning }) {
+  const n = spots.length;
+  const s = 360 / n;
+  return (
+    <div className="wheel-wrap">
+      <span className="pointer" aria-hidden="true" />
+      <div className="wheel" style={{ transform: `rotate(${rotation}deg)`, transition: spinning ? "transform 3.6s cubic-bezier(0.12,0.8,0.18,1)" : "none" }}>
+        <svg viewBox="0 0 260 260" width="100%" height="100%" role="img" aria-label="Wishlist wheel">
+          <g transform="translate(130 130)">
+            {spots.map((p, i) => {
+              const a0 = i * s, a1 = (i + 1) * s, mid = a0 + s / 2;
+              const [x0, y0] = polar(124, a0), [x1, y1] = polar(124, a1), [tx, ty] = polar(76, mid);
+              const light = i % 2 === 0;
+              const label = p.name.length > 15 ? p.name.slice(0, 14) + "…" : p.name;
+              return (
+                <g key={p.id}>
+                  {n === 1 ? <circle r="124" fill={SHADES[0]} /> : (
+                    <path d={`M0 0 L${x0} ${y0} A124 124 0 ${s > 180 ? 1 : 0} 1 ${x1} ${y1}Z`} fill={SHADES[(i % 2) * 1 + (i % 3 === 2 ? 4 : 0)] || SHADES[i % SHADES.length]} stroke="#0a0a0c" strokeWidth="2" />
+                  )}
+                  <text x={tx} y={ty} fontSize="11" fontWeight="700" textAnchor="middle" dominantBaseline="middle"
+                    fill={light || n === 1 ? "#0a0a0c" : "#fbbf24"} transform={`rotate(${mid > 180 ? mid + 90 : mid - 90} ${tx} ${ty})`}>
+                    {label}
+                  </text>
+                </g>
+              );
+            })}
+            <circle r="26" fill="#0a0a0c" stroke="#fbbf24" strokeWidth="3" />
+            <text textAnchor="middle" dominantBaseline="middle" fontSize="11" fontWeight="800" fill="#fbbf24">QC</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Page ---------- */
+export default function QCHotspotsPage2({
+  onOpenBusinessPage = (p) => console.log("Open Page 3:", p.id),
+  onBackToPage1 = () => {},
+  // Swap with real auth: return { name } or throw.
+  onSignIn = async (input) => ({ name: input.trim() || "QC Local" }),
+  onSignOut = async () => {},
+}) {
+  const [user, setUser] = useState(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [nameInput, setNameInput] = useState("");
+  const pending = useRef(null);
+  const [filter, setFilter] = useState("All");
+  const [wish, setWish] = useState(["roam-pour", "bass-street-tacos"]);
+  const [been, setBeen] = useState(["quad-noodle-bar"]);
+  const [listsOpen, setListsOpen] = useState(false);
+  const [wheelFilter, setWheelFilter] = useState("All");
+  const [rotation, setRotation] = useState(0);
+  const [spinning, setSpinning] = useState(false);
+  const [winner, setWinner] = useState(null);
+  const [toast, setToast] = useState("");
+  const track = useRef(null);
+  const timers = useRef([]);
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
+  const say = (msg) => { setToast(msg); later(() => setToast(""), 2200); };
+
+  const needAuth = (fn) => {
+    if (user) return fn(), true;
+    pending.current = fn;
+    setAuthOpen(true);
+    return false;
+  };
+
+  const signIn = async () => {
+    try {
+      const u = await onSignIn(nameInput);
+      setUser(u);
+      setAuthOpen(false);
+      setNameInput("");
+      const fn = pending.current;
+      pending.current = null;
+      fn?.();
+    } catch { say("Sign-in failed. Try again."); }
+  };
+  const signOut = async () => { await onSignOut(); setUser(null); setListsOpen(false); };
+
+  const toggleWish = (id) => needAuth(() => {
+    setWish((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));
+    setBeen((b) => b.filter((x) => x !== id));
+  });
+  const toggleBeen = (id) => needAuth(() => {
+    setBeen((b) => (b.includes(id) ? b.filter((x) => x !== id) : [...b, id]));
+    setWish((w) => w.filter((x) => x !== id));
+  });
+  const open = (p) => { say(`Opening ${p.name}`); onOpenBusinessPage(p); };
+
+  /* Personalized Featured: matches first, new categories next, "Been" last.
+     Matched and unmatched are interleaved so every paying spot keeps exposure. */
+  const featured = useMemo(() => {
+    const list = PLACES.filter((p) => p.isFeatured && matches(p, filter));
+    if (!user) return list;
+    const saved = PLACES.filter((p) => wish.includes(p.id) || been.includes(p.id));
+    const cats = new Set(saved.map((p) => p.category));
+    const vibes = new Set(saved.map((p) => p.vibe));
+    const done = list.filter((p) => been.includes(p.id));
+    const rest = list.filter((p) => !been.includes(p.id));
+    const hit = rest.filter((p) => cats.has(p.category) || vibes.has(p.vibe));
+    const miss = rest.filter((p) => !hit.includes(p));
+    const out = [];
+    while (hit.length || miss.length) { if (hit.length) out.push(hit.shift()); if (miss.length) out.push(miss.shift()); }
+    return [...out, ...done];
+  }, [user, wish, been, filter]);
+
+  const tryNew = useMemo(() => {
+    const cats = new Set(PLACES.filter((p) => wish.includes(p.id) || been.includes(p.id)).map((p) => p.category));
+    const fresh = PLACES.filter((p) => !wish.includes(p.id) && !been.includes(p.id) && matches(p, filter));
+    const newCat = fresh.filter((p) => !cats.has(p.category));
+    return user && newCat.length ? newCat : fresh;
+  }, [user, wish, been, filter]);
+
+  const others = useMemo(() => PLACES.filter((p) => !p.isFeatured && matches(p, filter)), [filter]);
+  const wishSpots = useMemo(() => wish.map(byId).filter((p) => p && matches(p, wheelFilter)), [wish, wheelFilter]);
+  const beenSpots = been.map(byId).filter(Boolean);
+
+  const spin = () => {
+    if (spinning || !wishSpots.length) return;
+    setSpinning(true);
+    setWinner(null);
+    const i = Math.floor(Math.random() * wishSpots.length);
+    const slice = 360 / wishSpots.length;
+    const center = i * slice + slice / 2;
+    const align = (((-center - rotation) % 360) + 360) % 360;
+    setRotation(rotation + 360 * 5 + align);
+    later(() => { setWinner(wishSpots[i]); setSpinning(false); }, 3700);
+  };
+
+  const openLists = () => needAuth(() => setListsOpen(true));
+  const scrollFeatured = (d) => track.current?.scrollBy({ left: d * 280, behavior: "smooth" });
+  const bubbleProps = (p) => ({ place: p, wished: wish.includes(p.id), been: been.includes(p.id), onOpen: open, onWish: toggleWish, onBeen: toggleBeen });
+
+  return (
+    <div className="qc">
+      <style>{CSS}</style>
+
+      <header className="top">
+        <div className="top-row">
+          <div className="brand">QCHotspots</div>
+          <div className="top-right">
+            <button type="button" className="btn" onClick={openLists}>My lists</button>
+            {user ? (
+              <button type="button" className="btn" onClick={signOut} title="Sign out">{user.name} · Sign out</button>
+            ) : (
+              <button type="button" className="btn gold" onClick={() => setAuthOpen(true)}>Sign in</button>
+            )}
+          </div>
+        </div>
+        <button type="button" className="back" onClick={onBackToPage1}>← Back to Page 1 Tour</button>
+        <div className="pills" role="tablist" aria-label="Filters">
+          {FILTERS.map((f) => (
+            <button key={f} type="button" role="tab" aria-selected={filter === f} className={`pill ${filter === f ? "on" : ""}`} onClick={() => setFilter(f)}>{f}</button>
+          ))}
+        </div>
+      </header>
+
+      <main>
+        <section className="zone">
+          <div className="zone-head">
+            <h2>Featured</h2>
+            <div className="arrows">
+              <button type="button" className="btn round" onClick={() => scrollFeatured(-1)} aria-label="Scroll left">←</button>
+              <button type="button" className="btn round" onClick={() => scrollFeatured(1)} aria-label="Scroll right">→</button>
+            </div>
+          </div>
+          {featured.length ? (
+            <div className="track" ref={track}>
+              {featured.map((p) => <Bubble key={p.id} {...bubbleProps(p)} />)}
+            </div>
+          ) : <p className="empty">No featured spots for this filter. Try another one.</p>}
+        </section>
+
+        <section className="zone">
+          <div className="zone-head"><h2>Try something new</h2></div>
+          {tryNew.length ? (
+            <div className="grid">{tryNew.map((p) => <Bubble key={p.id} compact {...bubbleProps(p)} />)}</div>
+          ) : <p className="empty">You have saved everything here. Pick another filter for fresh spots.</p>}
+        </section>
+
+        <section className="zone">
+          <div className="zone-head"><h2>All places</h2></div>
+          {others.length ? (
+            <div className="grid">{others.map((p) => <Bubble key={p.id} compact {...bubbleProps(p)} />)}</div>
+          ) : <p className="empty">No other places match this filter.</p>}
+        </section>
+      </main>
+
+      {/* Lists drawer */}
+      {listsOpen && (
+        <div className="backdrop" onClick={() => setListsOpen(false)}>
+          <aside className="drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Your lists">
+            <div className="drawer-head">
+              <h2>Your lists</h2>
+              <button type="button" className="btn round" onClick={() => setListsOpen(false)} aria-label="Close">✕</button>
+            </div>
+
+            <h3>Wishlist (want to go)</h3>
+            {wish.length === 0 && <p className="empty">Tap + Wishlist on any spot to save it here.</p>}
+            {wish.map(byId).filter(Boolean).map((p) => (
+              <div className="row" key={p.id}>
+                <button type="button" className="row-name" onClick={() => open(p)}>{p.name}<small>{p.city}</small></button>
+                <button type="button" className="mini" onClick={() => toggleBeen(p.id)}>Move to Been</button>
+              </div>
+            ))}
+
+            <div className="spin-box">
+              <h3>Spin the wheel</h3>
+              <label className="sel">
+                <span>Category</span>
+                <select value={wheelFilter} onChange={(e) => { setWheelFilter(e.target.value); setWinner(null); }}>
+                  {FILTERS.map((f) => <option key={f}>{f}</option>)}
+                </select>
+              </label>
+              {wishSpots.length ? (
+                <>
+                  <Wheel spots={wishSpots} rotation={rotation} spinning={spinning} />
+                  <button type="button" className="btn gold big" onClick={spin} disabled={spinning}>{spinning ? "Spinning…" : winner ? "Spin again" : "Spin"}</button>
+                </>
+              ) : <p className="empty">Nothing on your wishlist matches this category.</p>}
+              {winner && !spinning && (
+                <div className="result">
+                  <small>Tonight&apos;s pick</small>
+                  <strong>{winner.name}</strong>
+                  <span>{winner.city}, {winner.category}</span>
+                  <div className="result-actions">
+                    <button type="button" className="btn gold" onClick={() => open(winner)}>Open spot page</button>
+                    <button type="button" className="btn" onClick={() => { toggleBeen(winner.id); setWinner(null); }}>Move to Been</button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <h3>Places you&apos;ve been</h3>
+            {beenSpots.length === 0 && <p className="empty">Mark spots as Been and they stay out of your top picks.</p>}
+            {beenSpots.map((p) => (
+              <div className="row" key={p.id}>
+                <button type="button" className="row-name" onClick={() => open(p)}>✓ {p.name}<small>{p.city}</small></button>
+                <button type="button" className="mini" onClick={() => toggleBeen(p.id)}>Remove</button>
+              </div>
+            ))}
+          </aside>
+        </div>
+      )}
+
+      {/* Mock sign-in: swap onSignIn for real auth */}
+      {authOpen && (
+        <div className="backdrop center" onClick={() => setAuthOpen(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Sign in">
+            <h3>Sign in to QCHotspots</h3>
+            <p>Browse freely. Sign in to save spots, track where you&apos;ve been and spin your wishlist.</p>
+            <input autoFocus type="text" placeholder="Name or email" value={nameInput} onChange={(e) => setNameInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && signIn()} />
+            <div className="modal-actions">
+              <button type="button" className="btn" onClick={() => setAuthOpen(false)}>Cancel</button>
+              <button type="button" className="btn gold" onClick={signIn}>Continue</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </div>
+  );
+}
+
+const CSS = `
+.qc{color-scheme:light dark;
+--bg:#faf7f0;--panel:#ffffff;--panel2:#f1ece0;--line:rgba(30,24,10,.12);--gold:#f59e0b;--goldtext:#a15c07;--amber:#ea580c;--text:#1c1917;--dim:#6b655a;
+--topbg:rgba(250,247,240,.9);--scrim:rgba(20,16,8,.45);--shadow:0 16px 30px rgba(60,40,0,.16);--glow:rgba(245,158,11,.14);--input:#fff;
+--beenbg:#dcfce7;--beenline:#16a34a;--beentext:#166534;--btnline:rgba(30,24,10,.2);
+min-height:100vh;background:radial-gradient(900px 400px at 50% -120px,var(--glow),transparent),var(--bg);color:var(--text);
+font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;padding-bottom:72px;-webkit-tap-highlight-color:transparent}
+@media (prefers-color-scheme:dark){.qc{
+--bg:#0a0a0c;--panel:#121217;--panel2:#18181d;--line:rgba(255,255,255,.09);--gold:#fbbf24;--goldtext:#fbbf24;--amber:#f97316;--text:#f5f2ea;--dim:#a09a8c;
+--topbg:rgba(10,10,12,.9);--scrim:rgba(0,0,0,.72);--shadow:0 18px 32px rgba(0,0,0,.55);--glow:rgba(251,191,36,.08);--input:#0a0a0c;
+--beenbg:#14532d;--beenline:#22c55e;--beentext:#bbf7d0;--btnline:rgba(255,255,255,.14)}}
+.qc *{box-sizing:border-box}
+.qc button{font:inherit;color:inherit;cursor:pointer}
+.qc :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.top{position:sticky;top:0;z-index:20;padding:12px 16px 10px;background:var(--topbg);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top-right{display:flex;gap:6px}
+.brand{font-size:20px;font-weight:800;letter-spacing:.01em;color:var(--goldtext)}
+.back{background:none;border:0;padding:6px 0;color:var(--dim);font-size:13px}
+.back:hover{color:var(--goldtext)}
+.pills{display:flex;gap:8px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:0 0 auto;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:13px}
+.pill.on{background:var(--gold);border-color:var(--gold);color:#0a0a0c;font-weight:700}
+.btn{background:var(--panel2);border:1px solid var(--btnline);border-radius:999px;padding:8px 14px;font-size:13px;transition:border-color .2s,transform .2s}
+.btn:hover:not(:disabled){border-color:var(--gold);transform:translateY(-1px)}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#0a0a0c;font-weight:700}
+.btn.round{width:34px;height:34px;padding:0}
+.btn.big{padding:11px 28px;font-size:15px}
+.zone{max-width:1180px;margin:26px auto 0;padding:0 16px}
+.zone-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.zone h2,.drawer h2{margin:0;font-size:21px;font-weight:700}
+.arrows{display:none;gap:8px}
+.track{display:flex;gap:14px;overflow-x:auto;padding:10px 4px 18px;scroll-snap-type:x proximity;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:6px 0}
+.bubble{flex:0 0 160px;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:14px 10px 12px;text-align:center;will-change:transform;transition:transform .25s ease,box-shadow .25s ease;transform-style:preserve-3d}
+.bubble-grid{flex:initial}
+.bubble:hover{box-shadow:var(--shadow),0 0 0 1px var(--gold)}
+.bubble-open{all:unset;display:block;width:100%;cursor:pointer}
+.bubble-open:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:16px}
+.ring{position:relative;display:block;width:104px;height:104px;margin:0 auto 12px;padding:3px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--amber))}
+.ring img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;background:var(--panel2)}
+.badge{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);background:var(--gold);color:#0a0a0c;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.b-body{display:block}
+.b-name{display:block;font-weight:700;font-size:14px;line-height:1.25}
+.b-meta{display:block;font-size:12px;color:var(--dim);margin-top:3px}
+.b-desc{display:none}
+.b-actions{display:flex;gap:6px;justify-content:center;margin-top:10px}
+.mini{font-size:11px;padding:6px 9px;border-radius:999px;border:1px solid var(--btnline);background:var(--panel2)}
+.mini.on{border-color:var(--gold);color:var(--goldtext)}
+.mini.been{background:var(--beenbg);border-color:var(--beenline);color:var(--beentext)}
+.empty{color:var(--dim);font-size:14px;margin:6px 0 0}
+.backdrop{position:fixed;inset:0;z-index:40;background:var(--scrim);display:flex;justify-content:flex-end}
+.backdrop.center{align-items:center;justify-content:center;padding:16px;z-index:50}
+.drawer{width:100%;max-width:420px;height:100%;overflow-y:auto;background:var(--bg);border-left:1px solid var(--line);padding:18px 18px 40px;animation:slide .28s ease}
+@keyframes slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.drawer h3{margin:22px 0 8px;font-size:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row-name{all:unset;cursor:pointer;font-weight:600;font-size:14px;flex:1}
+.row-name small{display:block;color:var(--dim);font-weight:400;font-size:12px}
+.spin-box{margin-top:24px;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--panel);display:flex;flex-direction:column;align-items:center;gap:12px}
+.spin-box h3{margin:0;align-self:flex-start}
+.sel{display:flex;align-items:center;gap:8px;align-self:flex-start;font-size:13px;color:var(--dim)}
+.sel select{background:var(--panel2);color:var(--text);border:1px solid var(--btnline);border-radius:8px;padding:6px 10px}
+.wheel-wrap{position:relative;width:min(260px,100%);aspect-ratio:1}
+.wheel{width:100%;height:100%;border-radius:50%;border:4px solid var(--gold);background:#0a0a0c;will-change:transform;box-shadow:0 12px 30px rgba(0,0,0,.35),0 0 40px var(--glow)}
+.pointer{position:absolute;top:-12px;left:50%;transform:translateX(-50%);z-index:2;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid var(--gold);filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.result{width:100%;text-align:center;display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:16px;background:var(--bg);border:1px solid var(--gold);animation:pop .4s cubic-bezier(.2,1.3,.4,1)}
+@keyframes pop{from{transform:scale(.9) translateZ(0);opacity:0}to{transform:none;opacity:1}}
+.result small{color:var(--dim)}
+.result strong{font-size:18px;color:var(--goldtext)}
+.result span{font-size:12px;color:var(--dim)}
+.result-actions{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.modal{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.modal h3{margin:0}
+.modal p{font-size:13px;color:var(--dim);margin:6px 0}
+.modal input{width:100%;padding:11px 12px;margin:10px 0 14px;border-radius:10px;border:1px solid var(--btnline);background:var(--input);color:var(--text);font-size:16px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;background:var(--gold);color:#0a0a0c;font-weight:700;font-size:13px;padding:10px 18px;border-radius:999px;box-shadow:0 10px 24px rgba(0,0,0,.35);animation:pop .3s ease}
+@media (min-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}.arrows{display:flex}.top{padding:14px 24px 10px}.zone{padding:0 24px}}
+/* Desktop: rectangular cards with the owner's description */
+@media (min-width:900px){
+.grid{grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:18px}
+.bubble{flex:0 0 430px;border-radius:18px;padding:16px;text-align:left}
+.bubble-grid{flex:initial}
+.bubble-open{display:flex;gap:16px;align-items:flex-start}
+.ring{flex:none;width:132px;height:132px;margin:0;border-radius:14px;padding:2px}
+.ring img{border-radius:12px}
+.badge{bottom:auto;top:8px;left:8px;transform:none}
+.b-body{flex:1;min-width:0}
+.b-name{font-size:17px}
+.b-meta{font-size:13px;margin-top:4px}
+.b-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px;font-size:13px;line-height:1.5;color:var(--dim)}
+.b-actions{justify-content:flex-start;margin:12px 0 0 148px}
+.mini{font-size:12px;padding:7px 12px}
+}
+@media (prefers-reduced-motion:reduce){.qc *{transition:none!important;animation:none!important}}
+`;
