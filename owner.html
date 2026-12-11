@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>QCHotspots | Owner Portal</title>
+<style>
+:root{--bg:#faf7f0;--p:#fff;--p2:#f1ece0;--l:rgba(30,24,10,.15);--g:#f59e0b;--gt:#a15c07;--t:#1c1917;--d:#6b655a}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0a0c;--p:#121217;--p2:#18181d;--l:rgba(255,255,255,.14);--g:#fbbf24;--gt:#fbbf24;--t:#f5f2ea;--d:#a09a8c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;padding-bottom:60px}
+[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--l)}
+.brand{font-weight:800;color:var(--gt)}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--p);border:1px solid var(--l);border-radius:18px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:18px}
+label{display:block;font-size:12px;font-weight:600;color:var(--d);margin-top:10px}
+input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid var(--l);background:var(--bg);color:var(--t);font:inherit;font-size:16px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:inline-block;padding:9px 16px;border-radius:999px;border:1px solid var(--l);background:var(--p2);color:var(--t);font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
+.btn.gold{background:var(--g);border-color:var(--g);color:#0a0a0c;font-weight:700}
+.btn:disabled{opacity:.55;cursor:default}
+.tier{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--l);border-radius:12px;margin-top:8px;font-size:14px;color:var(--t);font-weight:400}
+.tier input{width:auto;margin:3px 0 0}
+.dim{color:var(--d);font-size:13px}
+.item{padding:12px 0;border-top:1px solid var(--l);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.st{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--p2)}
+.st.pending{color:var(--gt)}.st.approved{color:#16a34a}.st.rejected{color:#dc2626}
+.err{color:#dc2626;font-size:13px;margin:10px 0 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--g);color:#0a0a0c;font-weight:700;font-size:13px;padding:10px 18px;border-radius:999px;z-index:9}
+</style>
+</head>
+<body>
+<header><span class="brand">QCHotspots · Owner Portal</span><span><a class="btn" href="directory.html">Directory</a> <button class="btn" id="out" hidden>Sign out</button></span></header>
+<main>
+  <section class="card" id="login">
+    <h2>Business login</h2>
+    <p class="dim">Demo sign-in: stored in this browser only. A real portal needs a server for accounts and ownership checks.</p>
+    <label>Business email<input id="email" type="email" autocomplete="email" maxlength="254"></label>
+    <p class="err" id="lerr" hidden></p>
+    <p><button class="btn gold" id="go">Continue</button></p>
+  </section>
+
+  <div id="app" hidden>
+    <section class="card" id="formcard">
+      <h2>Build your listing</h2>
+      <button class="btn" id="gp" type="button">Auto-fill from Google Places</button>
+      <span class="dim"> Needs a server (API key + AI). Not connected yet.</span>
+      <form id="f" novalidate>
+        <label>Business name<input id="name" maxlength="80"></label>
+        <div class="row">
+          <label>City<select id="city"><option>Davenport</option><option>Bettendorf</option><option>Moline</option><option>Rock Island</option><option>East Moline</option></select></label>
+          <label>Category<select id="cat"><option>Coffee</option><option>Food &amp; Drinks</option><option>Nightlife</option></select></label>
+        </div>
+        <label>Best for<select id="vibe"><option>Tonight</option><option>This Weekend</option></select></label>
+        <label>Address<input id="addr" maxlength="160"></label>
+        <label>Description (max 300)<textarea id="desc" rows="3" maxlength="300"></textarea></label>
+        <label>Highlights (comma separated)<input id="hl" maxlength="200" placeholder="Patio, Dog friendly, Live music"></label>
+        <div class="row">
+          <label>Weekday hours<input id="hwd" maxlength="30" placeholder="7 AM – 6 PM"></label>
+          <label>Weekend hours<input id="hwe" maxlength="30" placeholder="8 AM – 9 PM"></label>
+        </div>
+        <label>Main photo URL (https)<input id="photo" inputmode="url" maxlength="500"></label>
+        <div class="row">
+          <label>Website<input id="web" inputmode="url" maxlength="300"></label>
+          <label>Instagram<input id="ig" inputmode="url" maxlength="300"></label>
+        </div>
+        <label>Menu link<input id="menu" inputmode="url" maxlength="300"></label>
+        <h2 style="margin-top:18px">Plan</h2>
+        <label class="tier"><input type="radio" name="tier" value="free" checked><span><b>Free listing</b><br>Shown in All Places.</span></label>
+        <label class="tier"><input type="radio" name="tier" value="featured"><span><b>Featured slot</b><br>Top row, walkthrough video, Page 1 showcase (limited slots).</span></label>
+        <p class="dim">Payment isn't connected. Featured requests stay unpaid until you connect a processor (e.g. Stripe) on your server.</p>
+        <p class="err" id="ferr" hidden></p>
+        <p><button class="btn gold" type="submit">Submit for review</button></p>
+      </form>
+    </section>
+
+    <section class="card"><h2>Your submissions</h2><div id="mine"></div></section>
+
+    <section class="card" id="admin" hidden>
+      <h2>Review queue (admin)</h2>
+      <p class="dim">Anyone can open #admin in this demo. Move this behind real server auth before launch.</p>
+      <div id="queue"></div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" hidden></div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const ld = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
+  const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const httpsUrl = (u) => { try { const x = new URL(u); return x.protocol === "https:" ? x.href : ""; } catch { return ""; } };
+  let owner = ld("qch:owner", null);
+  let tt = 0;
+  const toast = (m) => { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), 2400); };
+  const err = (id, m) => { $(id).textContent = m; $(id).hidden = !m; };
+  const isAdmin = () => location.hash === "#admin";
+
+  function render() {
+    $("login").hidden = !!owner;
+    $("app").hidden = !owner;
+    $("out").hidden = !owner;
+    if (!owner) return;
+    $("admin").hidden = !isAdmin();
+    const pend = ld("qch:pending", []);
+    const mine = pend.filter((s) => s.owner === owner.email);
+    $("mine").innerHTML = mine.length
+      ? mine.map((s) => `<div class="item"><span><b>${esc(s.place.name)}</b> <span class="dim">${esc(s.place.city)}${s.wantsFeatured ? " · Featured requested" : ""}</span></span><span class="st ${esc(s.status)}">${esc(s.status)}</span></div>`).join("")
+      : '<p class="dim">Nothing submitted yet.</p>';
+    const q = pend.filter((s) => s.status === "pending");
+    $("queue").innerHTML = q.length
+      ? q.map((s) => `<div class="item"><span><b>${esc(s.place.name)}</b><br><span class="dim">${esc(s.owner)} · ${esc(s.place.city)}</span></span>
+          <span>${s.wantsFeatured ? `<label style="display:inline;margin:0 8px 0 0"><input type="checkbox" data-f="${esc(s.place.id)}" style="width:auto"> Mark featured (paid)</label>` : ""}
+          <button class="btn gold" data-ok="${esc(s.place.id)}">Approve</button> <button class="btn" data-no="${esc(s.place.id)}">Reject</button></span></div>`).join("")
+      : '<p class="dim">Queue is empty.</p>';
+  }
+
+  $("go").addEventListener("click", () => {
+    const email = $("email").value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return err("lerr", "Enter a valid email.");
+    err("lerr", "");
+    owner = { email };
+    sv("qch:owner", owner);
+    render();
+  });
+  $("out").addEventListener("click", () => { owner = null; try { localStorage.removeItem("qch:owner"); } catch {} render(); });
+  $("gp").addEventListener("click", () => toast("Google Places auto-fill needs a server. Not connected yet."));
+  window.addEventListener("hashchange", render);
+
+  $("f").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = (id) => $(id).value.trim();
+    const name = v("name"), photo = httpsUrl(v("photo"));
+    if (!name) return err("ferr", "Enter your business name.");
+    if (!v("addr")) return err("ferr", "Enter your address.");
+    if (!v("desc")) return err("ferr", "Add a short description.");
+    if (!photo) return err("ferr", "Add a main photo URL starting with https://");
+    for (const id of ["web", "ig", "menu"]) if (v(id) && !httpsUrl(v(id))) return err("ferr", "Links must start with https://");
+    err("ferr", "");
+    const wd = v("hwd"), we = v("hwe");
+    const days = [["Monday", wd], ["Tuesday", wd], ["Wednesday", wd], ["Thursday", wd], ["Friday", wd], ["Saturday", we], ["Sunday", we]];
+    const id = (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "spot") + "-" + Date.now().toString(36);
+    const place = {
+      id, name, city: v("city"), neighborhood: "", category: v("cat"), vibe: v("vibe"), vibes: [],
+      isFeatured: false, hasWalkthroughVideo: false, walkthroughVideoUrl: "",
+      description: v("desc"), image: photo, gallery: [], address: v("addr"),
+      hours: wd && we ? days.map(([day, hours]) => ({ day, hours })) : [],
+      highlights: v("hl").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 8), specials: [],
+      links: { website: httpsUrl(v("web")), instagram: httpsUrl(v("ig")), facebook: "", menu: httpsUrl(v("menu")) },
+      reviews: [],
+    };
+    const wantsFeatured = document.querySelector('input[name="tier"]:checked').value === "featured";
+    const pend = ld("qch:pending", []);
+    pend.push({ place, owner: owner.email, wantsFeatured, status: "pending", ts: Date.now() });
+    if (!sv("qch:pending", pend)) return err("ferr", "Couldn't save (browser storage unavailable).");
+    $("f").reset();
+    toast("Submitted. Pending review.");
+    render();
+  });
+
+  $("queue").addEventListener("click", (e) => {
+    const ok = e.target.dataset.ok, no = e.target.dataset.no;
+    if (!ok && !no) return;
+    const pend = ld("qch:pending", []);
+    const s = pend.find((x) => x.place.id === (ok || no) && x.status === "pending");
+    if (!s) return;
+    if (ok) {
+      const feat = !!document.querySelector(`input[data-f="${CSS.escape(ok)}"]:checked`);
+      const approved = ld("qch:approved", []);
+      approved.push({ ...s.place, isFeatured: feat });
+      sv("qch:approved", approved);
+      s.status = "approved";
+    } else s.status = "rejected";
+    sv("qch:pending", pend);
+    toast(ok ? "Approved and published on this browser." : "Rejected.");
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
