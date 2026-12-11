@@ -1,1 +1,0 @@
-# QCHOTSPOTS-Webster
