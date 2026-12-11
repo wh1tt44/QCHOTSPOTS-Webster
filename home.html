@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
+    <!-- Content Security Policy. If you add fonts, analytics or an API, add their hosts here (e.g. connect-src https://api.yoursite.com). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://images.unsplash.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>QCHotspots | Featured Spots in the Quad Cities</title>
 
     <style>
@@ -68,7 +71,7 @@
         .empty { color: var(--dim); font-size: 14px; margin: 6px 0 0; }
 
         /* Place bubble (round on phones, rectangular card on desktop) */
-        .bubble { flex: 0 0 160px; scroll-snap-align: start; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 14px 10px 12px; text-align: center; will-change: transform; transition: transform .25s ease, box-shadow .25s ease; }
+        .bubble { flex: 0 0 160px; scroll-snap-align: start; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 14px 10px 12px; text-align: center; transition: box-shadow .25s ease; }
         .grid .bubble { flex: initial; }
         .bubble:hover { box-shadow: var(--shadow), 0 0 0 1px var(--gold); }
         .bubble-open { all: unset; display: block; width: 100%; cursor: pointer; }
@@ -114,6 +117,24 @@
         .modal input { width: 100%; padding: 11px 12px; margin: 10px 0 14px; border-radius: 10px; border: 1px solid var(--btnline); background: var(--input); color: var(--text); font-size: 16px; }
         .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
         .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; background: var(--gold); color: #0a0a0c; font-weight: 700; font-size: 13px; padding: 10px 18px; border-radius: 999px; box-shadow: 0 10px 24px rgba(0,0,0,.35); animation: pop .3s ease; }
+
+        /* Sign in / create account */
+        .modal { max-height: calc(100vh - 32px); overflow-y: auto; }
+        .tabs { display: flex; gap: 6px; margin-bottom: 14px; padding: 4px; background: var(--panel2); border-radius: 999px; }
+        .tabs button { flex: 1; border: 0; background: none; padding: 8px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--dim); }
+        .tabs button[aria-selected="true"] { background: var(--gold); color: #0a0a0c; }
+        .modal label { display: block; font-size: 12px; font-weight: 600; color: var(--dim); margin-top: 10px; }
+        .modal input { margin: 5px 0 0; }
+        .pw-wrap { position: relative; display: block; }
+        .pw-wrap input { padding-right: 64px; }
+        .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); margin-top: 2px; background: none; border: 0; font-size: 12px; font-weight: 600; color: var(--goldtext); padding: 8px; }
+        .meter { height: 6px; border-radius: 99px; background: var(--panel2); overflow: hidden; margin-top: 10px; }
+        .meter i { display: block; height: 100%; width: 0; background: #ef4444; transition: width .2s, background .2s; }
+        .meter-label { display: block; font-size: 12px; color: var(--dim); margin-top: 4px; font-weight: 400; }
+        .auth-error { margin: 12px 0 0 !important; padding: 9px 12px; border-radius: 10px; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); color: #b91c1c !important; font-size: 13px !important; }
+        @media (prefers-color-scheme: dark) { .auth-error { color: #fca5a5 !important; } }
+        .modal-actions { margin-top: 16px; }
+        .modal .fine { font-size: 12px; margin-top: 12px; }
 
         @media (min-width: 640px) {
             .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
@@ -196,16 +217,42 @@
         </aside>
     </div>
 
-    <!-- Sign-in modal (demo auth: swap CONFIG.signIn for real auth) -->
+    <!-- Sign in / create account modal (demo auth: swap CONFIG.signIn and CONFIG.signUp for your real server) -->
     <div class="backdrop center" id="auth-modal" hidden>
-        <div class="modal" role="dialog" aria-label="Sign in">
-            <h3>Sign in to QCHotspots</h3>
-            <p>Browse freely. Sign in to save spots, track where you’ve been and spin your wishlist.</p>
-            <input type="text" id="name-input" placeholder="Name or email" autocomplete="off">
-            <div class="modal-actions">
-                <button type="button" class="btn" data-act="close-auth">Cancel</button>
-                <button type="button" class="btn gold" data-act="continue">Continue</button>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+            <div class="tabs" role="tablist">
+                <button type="button" role="tab" id="tab-signin" aria-selected="true" data-act="auth-tab" data-mode="signin">Sign in</button>
+                <button type="button" role="tab" id="tab-signup" aria-selected="false" data-act="auth-tab" data-mode="signup">Create account</button>
             </div>
+            <h3 id="auth-title">Sign in to QCHotspots</h3>
+            <p id="auth-sub">Welcome back. Sign in to save spots and spin your wishlist.</p>
+            <form id="auth-form" novalidate>
+                <label class="signup-only" hidden>Name
+                    <input type="text" id="name-input" autocomplete="name" maxlength="60">
+                </label>
+                <label>Email
+                    <input type="email" id="email-input" autocomplete="email" inputmode="email" maxlength="254" autocapitalize="none" spellcheck="false">
+                </label>
+                <label>Password
+                    <span class="pw-wrap">
+                        <input type="password" id="pw-input" autocomplete="current-password" maxlength="128">
+                        <button type="button" class="pw-toggle" data-act="toggle-pw" aria-label="Show password">Show</button>
+                    </span>
+                </label>
+                <div class="signup-only" hidden>
+                    <div class="meter"><i id="meter-bar"></i></div>
+                    <span class="meter-label" id="meter-label">Use 10+ characters with letters and numbers.</span>
+                </div>
+                <label class="signup-only" hidden>Confirm password
+                    <input type="password" id="pw2-input" autocomplete="new-password" maxlength="128">
+                </label>
+                <p class="auth-error" id="auth-error" role="alert" hidden></p>
+                <div class="modal-actions">
+                    <button type="button" class="btn" data-act="close-auth">Cancel</button>
+                    <button type="submit" class="btn gold" id="auth-submit">Sign in</button>
+                </div>
+            </form>
+            <p class="fine">Your password is only used to sign you in. It is never shown or kept on this page.</p>
         </div>
     </div>
 
@@ -215,6 +262,19 @@
         /* ============================================================
            CONFIG: connect your other pages and real auth here
            ============================================================ */
+        const DEMO_DB = new Map();
+        async function hashPw(password, salt) {
+            const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+            const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 210000, hash: 'SHA-256' }, key, 256);
+            return new Uint8Array(bits);
+        }
+        function sameBytes(a, b) {
+            if (a.length !== b.length) return false;
+            let d = 0;
+            for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+            return d === 0;
+        }
+
         const CONFIG = {
             // Page 3 (business page) is its own page. Route to it here.
             onOpenBusinessPage(place) {
@@ -225,8 +285,27 @@
                 console.log('Back to Page 1 tour');
                 // window.location.href = 'index.html';
             },
-            // Demo sign-in. Replace with your real auth call; return { name }.
-            async signIn(input) { return { name: input.trim() || 'QC Local' }; },
+            // DEMO ONLY: accounts live in memory and vanish on refresh.
+            // Replace both with calls to your server, for example:
+            //   fetch('/api/signin', { method: 'POST', credentials: 'include',
+            //     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })
+            // Real security (password hashing, sessions, rate limits) must happen on the server.
+            // Return { name } on success, throw on failure.
+            async signUp({ name, email, password }) {
+                if (!window.crypto || !crypto.subtle) throw new Error('A secure (https) connection is required.');
+                if (DEMO_DB.has(email)) throw new Error('exists');
+                const salt = crypto.getRandomValues(new Uint8Array(16));
+                DEMO_DB.set(email, { name, salt, hash: await hashPw(password, salt) });
+                return { name };
+            },
+            async signIn({ email, password }) {
+                if (!window.crypto || !crypto.subtle) throw new Error('A secure (https) connection is required.');
+                const acct = DEMO_DB.get(email);
+                const salt = acct ? acct.salt : new Uint8Array(16);
+                const hash = await hashPw(password, salt); // runs even for unknown emails so timing doesn't reveal them
+                if (!acct || !sameBytes(hash, acct.hash)) throw new Error('bad-credentials');
+                return { name: acct.name };
+            },
             async signOut() {}
         };
 
@@ -270,6 +349,8 @@
         let winner = null;
         let pendingAction = null;
         let toastTimer = 0;
+        let idleTimer = 0;
+        const IDLE_MS = 30 * 60 * 1000; // auto sign-out after 30 minutes of inactivity
 
         /* ============================================================
            HELPERS
@@ -291,8 +372,7 @@
         function needAuth(fn) {
             if (user) { fn(); return; }
             pendingAction = fn;
-            $('auth-modal').hidden = false;
-            $('name-input').focus();
+            openAuth();
         }
 
         function openPlace(id) {
@@ -322,25 +402,151 @@
             });
         }
 
-        async function signIn() {
-            try {
-                user = await CONFIG.signIn($('name-input').value);
-            } catch (e) {
-                toast('Sign-in failed. Try again.');
-                return;
+        /* ---------- Sign in / create account ---------- */
+        const AUTH = { mode: 'signin', fails: 0, lockUntil: 0, timer: 0 };
+        const COMMON_PW = ['password', '12345678', '123456789', 'qwerty', 'iloveyou', 'letmein', 'welcome', 'admin123'];
+        const emailOk = (v) => v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+
+        function pwProblem(pw, email) {
+            if (pw.length < 10) return 'Use at least 10 characters.';
+            if (pw.length > 128) return 'Use 128 characters or fewer.';
+            if (!/[a-z]/i.test(pw) || !/\d/.test(pw)) return 'Include at least one letter and one number.';
+            const local = email.split('@')[0];
+            if (local.length >= 4 && pw.toLowerCase().includes(local)) return 'Don’t include your email name in your password.';
+            if (COMMON_PW.some((c) => pw.toLowerCase().includes(c))) return 'That password is too common.';
+            return '';
+        }
+
+        function strengthOf(pw) {
+            let s = 0;
+            if (pw.length >= 10) s++;
+            if (pw.length >= 14) s++;
+            if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++;
+            if (/\d/.test(pw)) s++;
+            if (/[^A-Za-z0-9]/.test(pw)) s++;
+            return Math.min(s, 4);
+        }
+
+        function authError(msg) {
+            const el = $('auth-error');
+            el.textContent = msg;
+            el.hidden = !msg;
+        }
+
+        function submitLabel() { return AUTH.mode === 'signup' ? 'Create account' : 'Sign in'; }
+
+        function updateLock() {
+            clearTimeout(AUTH.timer);
+            const btn = $('auth-submit');
+            const left = Math.ceil((AUTH.lockUntil - Date.now()) / 1000);
+            if (left > 0) {
+                btn.disabled = true;
+                btn.textContent = 'Try again in ' + left + 's';
+                AUTH.timer = setTimeout(updateLock, 500);
+            } else {
+                btn.disabled = false;
+                btn.textContent = submitLabel();
             }
+        }
+
+        function setPwVisible(show) {
+            ['pw-input', 'pw2-input'].forEach((id) => { $(id).type = show ? 'text' : 'password'; });
+            const t = document.querySelector('.pw-toggle');
+            t.textContent = show ? 'Hide' : 'Show';
+            t.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        }
+
+        function setAuthMode(mode) {
+            AUTH.mode = mode;
+            const up = mode === 'signup';
+            document.querySelectorAll('.signup-only').forEach((el) => { el.hidden = !up; });
+            $('tab-signin').setAttribute('aria-selected', String(!up));
+            $('tab-signup').setAttribute('aria-selected', String(up));
+            $('auth-title').textContent = up ? 'Create your QCHotspots account' : 'Sign in to QCHotspots';
+            $('auth-sub').textContent = up ? 'Save spots, track where you’ve been and spin your wishlist.' : 'Welcome back. Sign in to save spots and spin your wishlist.';
+            $('pw-input').autocomplete = up ? 'new-password' : 'current-password';
+            authError('');
+            updateLock();
+        }
+
+        function openAuth(mode) {
+            setAuthMode(mode || 'signin');
+            $('auth-modal').hidden = false;
+            $('email-input').focus();
+        }
+
+        function closeAuth() {
             $('auth-modal').hidden = true;
-            $('name-input').value = '';
-            renderAuth();
-            renderZones();
-            const fn = pendingAction;
             pendingAction = null;
-            if (fn) fn();
+            $('auth-form').reset();
+            setPwVisible(false);
+            authError('');
+            $('meter-bar').style.width = '0';
+        }
+
+        async function handleAuthSubmit(e) {
+            e.preventDefault();
+            if (Date.now() < AUTH.lockUntil) return;
+            const signup = AUTH.mode === 'signup';
+            const email = $('email-input').value.trim().toLowerCase();
+            const pw = $('pw-input').value;
+            const name = $('name-input').value.trim().replace(/\s+/g, ' ').slice(0, 60);
+
+            if (!emailOk(email)) return authError('Enter a valid email address.');
+            if (signup) {
+                if (!name) return authError('Enter your name.');
+                const problem = pwProblem(pw, email);
+                if (problem) return authError(problem);
+                if (pw !== $('pw2-input').value) return authError('Passwords don’t match.');
+            } else if (!pw) {
+                return authError('Enter your password.');
+            }
+
+            authError('');
+            const btn = $('auth-submit');
+            btn.disabled = true;
+            btn.textContent = signup ? 'Creating…' : 'Signing in…';
+            try {
+                const u = signup ? await CONFIG.signUp({ name, email, password: pw }) : await CONFIG.signIn({ email, password: pw });
+                AUTH.fails = 0;
+                user = { name: u.name };
+                const fn = pendingAction;
+                closeAuth();
+                renderAuth();
+                renderZones();
+                touchSession();
+                if (fn) fn();
+            } catch (err) {
+                $('pw-input').value = '';
+                $('pw2-input').value = '';
+                if (!signup) {
+                    AUTH.fails++;
+                    if (AUTH.fails >= 5) {
+                        AUTH.lockUntil = Date.now() + Math.min(30000 * Math.pow(2, AUTH.fails - 5), 300000);
+                    }
+                    authError('Incorrect email or password.');
+                } else if (err && err.message && err.message.indexOf('secure') !== -1) {
+                    authError(err.message);
+                } else {
+                    authError('We couldn’t create that account. Try signing in, or use a different email.');
+                }
+            } finally {
+                updateLock();
+            }
+        }
+
+        // Auto sign-out after inactivity
+        function touchSession() {
+            clearTimeout(idleTimer);
+            if (!user) return;
+            idleTimer = setTimeout(() => { signOut(); toast('Signed out after 30 minutes of inactivity.'); }, IDLE_MS);
         }
 
         async function signOut() {
             await CONFIG.signOut();
             user = null;
+            clearTimeout(idleTimer);
+            wish = []; been = []; winner = null;
             $('drawer').hidden = true;
             renderAuth();
             renderZones();
@@ -538,7 +744,7 @@
             if (!el) {
                 // click on a backdrop closes it
                 if (e.target === $('drawer')) $('drawer').hidden = true;
-                if (e.target === $('auth-modal')) { $('auth-modal').hidden = true; pendingAction = null; }
+                if (e.target === $('auth-modal')) closeAuth();
                 return;
             }
             const id = el.dataset.id;
@@ -548,13 +754,14 @@
                 case 'been': toggleBeen(id); break;
                 case 'filter': filter = el.dataset.value; renderPills(); renderZones(); break;
                 case 'lists': openLists(); break;
-                case 'auth': user ? signOut() : needAuth(() => {}); break;
+                case 'auth': user ? signOut() : openAuth(); break;
                 case 'back': CONFIG.onBackToPage1(); toast('Heading back to the Page 1 tour'); break;
                 case 'scroll-left': $('featured-track').scrollBy({ left: -280, behavior: 'smooth' }); break;
                 case 'scroll-right': $('featured-track').scrollBy({ left: 280, behavior: 'smooth' }); break;
                 case 'close-drawer': $('drawer').hidden = true; break;
-                case 'close-auth': $('auth-modal').hidden = true; pendingAction = null; break;
-                case 'continue': signIn(); break;
+                case 'close-auth': closeAuth(); break;
+                case 'auth-tab': setAuthMode(el.dataset.mode); break;
+                case 'toggle-pw': setPwVisible($('pw-input').type === 'password'); break;
                 case 'spin': spin(); break;
             }
         });
@@ -570,42 +777,25 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 $('drawer').hidden = true;
-                $('auth-modal').hidden = true;
-                pendingAction = null;
+                closeAuth();
             }
-            if (e.key === 'Enter' && e.target.id === 'name-input') signIn();
         });
 
-        /* ============================================================
-           3D TILT (transform only, requestAnimationFrame for smooth 60fps)
-           ============================================================ */
-        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let tiltEl = null, tiltFrame = 0;
+        $('auth-form').addEventListener('submit', handleAuthSubmit);
 
-        function resetTilt() {
-            if (tiltEl) tiltEl.style.transform = '';
-            tiltEl = null;
-        }
-
-        document.addEventListener('pointermove', (e) => {
-            if (reduceMotion) return;
-            const el = e.target.closest ? e.target.closest('.bubble') : null;
-            if (tiltEl && tiltEl !== el) resetTilt();
-            if (!el) return;
-            tiltEl = el;
-            const r = el.getBoundingClientRect();
-            const x = (e.clientX - r.left) / r.width - 0.5;
-            const y = (e.clientY - r.top) / r.height - 0.5;
-            cancelAnimationFrame(tiltFrame);
-            tiltFrame = requestAnimationFrame(() => {
-                el.style.transform = 'perspective(700px) rotateX(' + (-y * 18) + 'deg) rotateY(' + (x * 18) + 'deg) translateZ(10px)';
-            });
+        $('pw-input').addEventListener('input', (e) => {
+            if (AUTH.mode !== 'signup') return;
+            const pw = e.target.value, sc = strengthOf(pw);
+            const labels = ['Too weak', 'Weak', 'Okay', 'Strong', 'Very strong'];
+            const colors = ['#ef4444', '#f97316', '#f59e0b', '#84cc16', '#22c55e'];
+            $('meter-bar').style.width = pw ? (sc + 1) * 20 + '%' : '0';
+            $('meter-bar').style.background = colors[sc];
+            $('meter-label').textContent = pw ? labels[sc] : 'Use 10+ characters with letters and numbers.';
         });
-        document.addEventListener('pointerup', resetTilt);
-        document.addEventListener('pointercancel', resetTilt);
-        document.addEventListener('pointerleave', resetTilt);
 
-        /* ============================================================
+        ['click', 'keydown', 'pointerdown'].forEach((ev) => document.addEventListener(ev, touchSession, { passive: true }));
+
+                /* ============================================================
            START
            ============================================================ */
         renderPills();
