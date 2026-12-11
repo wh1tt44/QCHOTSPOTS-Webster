@@ -317,7 +317,7 @@
            Walkthrough badges only show when isFeatured && hasWalkthroughVideo.
            ============================================================ */
         const PLACES = window.PLACES || [];
-        const FILTERS = ['All', 'Tonight', 'This Weekend', 'Coffee', 'Food & Drinks', 'Nightlife'];
+        const FILTERS = ['All', 'Tonight', 'This Weekend', ...new Set(PLACES.map((p) => p.category))]; // pills follow whatever categories exist
         // Stored image URLs have no size; add one for the small cards.
         const thumb = (url) => /unsplash\.com/.test(url) ? url + '?auto=format&fit=crop&w=400&q=70' : url;
 
