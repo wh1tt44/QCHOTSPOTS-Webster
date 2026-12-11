@@ -40,7 +40,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
     <p><button class="btn gold" id="go">Sign in</button></p>
   </section>
   <div id="app" hidden>
-    <section class="card"><h2>Visitors</h2><div class="stats" id="stats"></div><p class="dim">Counts are unique browsers. "Active now" = seen in the last 2 minutes.</p></section>
+    <section class="card"><h2>Visitors</h2><div class="stats" id="stats"></div><p class="dim">Counts are unique people. A signed-in account counts once on any number of devices. Visitors who aren't signed in count once per browser. "Active now" = seen in the last 2 minutes. Updates every 15 seconds.</p></section>
     <section class="card"><h2>Businesses by activity</h2><div style="overflow-x:auto"><table id="by"></table></div></section>
     <section class="card"><h2>Review queue</h2><div id="queue"></div></section>
     <section class="card"><h2>Add a business</h2>
@@ -76,16 +76,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
     $("eye").textContent = show ? "Hide password" : "Show password";
   });
 
-  async function load() {
+  // quiet = background refresh: on a hiccup, keep what's on screen instead of signing out
+  async function load(quiet) {
     const { data: st, error } = await sb.rpc("admin_stats");
     if (error) {
+      if (quiet) return;
       await sb.auth.signOut(); $("app").hidden = true; $("login").hidden = false; $("out").hidden = true;
       lerr(/not allowed/i.test(error.message) ? "Signed in, but this email isn't in the admins table. Add it in the SQL Editor." : "Couldn't load the dashboard: " + error.message);
       return;
     }
     $("login").hidden = true; $("app").hidden = false; $("out").hidden = false;
-    $("stats").innerHTML = [["Active now", st.active_now], ["Today", st.day], ["7 days", st.week], ["30 days", st.month], ["12 months", st.year]]
-      .map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
+    $("stats").innerHTML = [["Active now", st.active_now], ["Signed in now", st.signed_in_now], ["Today", st.day], ["7 days", st.week], ["30 days", st.month], ["12 months", st.year], ["Accounts", st.accounts]]
+      .map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v ?? 0}</b></div>`).join("");
     const res = await sb.from("places").select("*").order("created_at", { ascending: false });
     places = res.data || [];
     const name = (id) => { const p = places.find((x) => x.id === id); return p ? p.data.name : id; };
@@ -158,6 +160,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
   sb.auth.getSession().then(({ data }) => {
     if (data.session) { email = data.session.user.email; load(); } else $("login").hidden = false;
   });
+
+  // Live refresh: every 15 seconds while the tab is visible and you're signed in
+  setInterval(() => {
+    if (email && document.visibilityState === "visible") load(true);
+  }, 15000);
 })();
 </script>
 </body>
