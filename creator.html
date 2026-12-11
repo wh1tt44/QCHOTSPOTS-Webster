@@ -111,7 +111,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
     const p = places.find((x) => x.id === id); if (!p) return;
     const q = feat ? sb.from("places").update({ data: { ...p.data, isFeatured: !p.data.isFeatured } }).eq("id", id)
                    : sb.from("places").update({ status: ok ? "approved" : "rejected" }).eq("id", id);
-    const { error } = await q; if (error) alert(error.message); else load();
+    const { data: done, error } = await q.select("id");
+    if (error) return alert(error.message);
+    if (!done || !done.length) return alert("Nothing was changed. Check that your email is in the admins table and that the grant SQL was run.");
+    if (ok) alert("Approved. " + p.data.name + " is now live on the directory (refresh it to see it).");
+    load();
   });
 
   function take(file) {
