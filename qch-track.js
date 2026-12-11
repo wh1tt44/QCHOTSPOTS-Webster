@@ -37,7 +37,7 @@
   let remote = [], dbg = "";
   try {
     const x = new XMLHttpRequest(); // synchronous on purpose: PLACES must be ready before the page script runs
-    x.open("GET", C.SUPABASE_URL + "/rest/v1/places?select=data&status=eq.approved&order=created_at.asc&_=" + Date.now(), false);
+    x.open("GET", C.SUPABASE_URL + "/rest/v1/places?select=data&status=eq.approved&order=created_at.asc", false);
     Object.entries(H).forEach(([k, v]) => x.setRequestHeader(k, v));
     x.send();
     if (x.status !== 200) throw new Error("status " + x.status + " " + x.responseText);
