@@ -48,15 +48,16 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
   <div id="app" hidden>
     <section class="card" id="formcard">
       <h2>Build your listing</h2>
-      <button class="btn" id="gp" type="button">Auto-fill from Google Places</button>
+      <p class="dim">Listing is free for any local business: restaurants, shops, salons, gyms, services, anything.</p>
+      <button class="btn" id="gp" type="button">Auto-fill from Google</button> <button class="btn gold" id="gps" type="button">Auto-fill &amp; submit</button>
       <span class="dim"> Type the business name and city first.</span>
       <form id="f" novalidate>
         <label>Business name<input id="name" maxlength="80"></label>
         <div class="row">
           <label>City<select id="city"><option>Davenport</option><option>Bettendorf</option><option>Moline</option><option>Rock Island</option><option>East Moline</option></select></label>
-          <label>Category<select id="cat"><option>Coffee</option><option>Food &amp; Drinks</option><option>Nightlife</option></select></label>
+          <label>Category<select id="cat"><option>Food &amp; Drinks</option><option>Coffee</option><option>Nightlife</option><option>Shopping</option><option>Health &amp; Beauty</option><option>Fitness</option><option>Entertainment</option><option>Services</option><option>Other</option></select></label>
         </div>
-        <label>Best for<select id="vibe"><option>Tonight</option><option>This Weekend</option></select></label>
+        <label>Best for<select id="vibe"><option>Tonight</option><option>This Weekend</option><option>Anytime</option></select></label>
         <label>Address<input id="addr" maxlength="160"></label>
         <label>Description (max 300)<textarea id="desc" rows="3" maxlength="300"></textarea></label>
         <label>Highlights (comma separated)<input id="hl" maxlength="200" placeholder="Patio, Dog friendly, Live music"></label>
@@ -64,7 +65,7 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
           <label>Weekday hours<input id="hwd" maxlength="30" placeholder="7 AM – 6 PM"></label>
           <label>Weekend hours<input id="hwe" maxlength="30" placeholder="8 AM – 9 PM"></label>
         </div>
-        <label>Main photo</label>
+        <label>Main photo (optional, a placeholder is used if you skip it)</label>
         <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload photo">Drag &amp; drop a photo here, or tap to choose<img id="prev" alt="Preview" hidden></div>
         <input id="file" type="file" accept="image/*" hidden>
         <div class="row">
@@ -73,7 +74,7 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
         </div>
         <label>Menu link<input id="menu" inputmode="url" maxlength="300"></label>
         <h2 style="margin-top:18px">Plan</h2>
-        <label class="tier"><input type="radio" name="tier" value="free" checked><span><b>Free listing</b><br>Shown in All Places.</span></label>
+        <label class="tier"><input type="radio" name="tier" value="free" checked><span><b>Free listing (always free)</b><br>Any local business. Shown in All Places.</span></label>
         <label class="tier"><input type="radio" name="tier" value="featured"><span><b>Featured slot</b><br>Top row, walkthrough video, Page 1 showcase (limited slots).</span></label>
         <p class="dim">Payment isn't connected. Featured requests stay unpaid until you connect a processor (e.g. Stripe) on your server.</p>
         <p class="err" id="ferr" hidden></p>
@@ -136,6 +137,7 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
   });
   $("out").addEventListener("click", () => { owner = null; try { localStorage.removeItem("qch:owner"); } catch {} render(); });
   let photoData = "";
+  const ph = (n) => "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#f59e0b"/><text x="400" y="340" font-size="220" text-anchor="middle" fill="#0a0a0c" font-family="sans-serif" font-weight="800">' + esc(n.charAt(0).toUpperCase()) + '</text></svg>');
   function takeFile(file) {
     if (!file || !/^image\//.test(file.type)) return err("ferr", "Choose an image file (JPG or PNG).");
     if (file.size > 20e6) return err("ferr", "That photo is over 20 MB.");
@@ -159,18 +161,18 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
   dz.addEventListener("drop", (e) => takeFile(e.dataTransfer.files[0]));
   $("file").addEventListener("change", (e) => takeFile(e.target.files[0]));
 
-  $("gp").addEventListener("click", async () => {
-    if (!GOOGLE_PLACES_KEY) return toast("Add your Google Places key at the top of owner.html (GOOGLE_PLACES_KEY).");
+  async function lookup(auto) {
+    if (!GOOGLE_PLACES_KEY) { if (auto) return $("f").requestSubmit(); return toast("Add your Google Places key at the top of owner.html (GOOGLE_PLACES_KEY)."); }
     const q = `${$("name").value.trim()} ${$("city").value} IA IL`.trim();
     if (!$("name").value.trim()) return toast("Type your business name first.");
-    $("gp").disabled = true;
+    $("gp").disabled = true; $("gps").disabled = true;
     try {
       const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-Goog-Api-Key": GOOGLE_PLACES_KEY,
-          "X-Goog-FieldMask": "places.displayName,places.formattedAddress,places.websiteUri,places.editorialSummary,places.regularOpeningHours.weekdayDescriptions",
+          "X-Goog-FieldMask": "places.displayName,places.formattedAddress,places.primaryType,places.types,places.websiteUri,places.editorialSummary,places.regularOpeningHours.weekdayDescriptions",
         },
         body: JSON.stringify({ textQuery: q, maxResultCount: 1 }),
       });
@@ -183,14 +185,24 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
       set("addr", p.formattedAddress, true);
       set("desc", p.editorialSummary && p.editorialSummary.text.slice(0, 300));
       set("web", p.websiteUri && /^https:/.test(p.websiteUri) ? p.websiteUri : "");
+      const t = (p.primaryType || "") + " " + (p.types || []).join(" ");
+      $("cat").value = /(^| )(spa|beauty_salon|hair_care|barber_shop|hair_salon)( |$)/.test(t) ? "Health & Beauty"
+        : /coffee|cafe|bakery/.test(t) ? "Coffee"
+        : /(^| )(bar|night_club|brewery|pub|wine_bar|cocktail_bar)( |$)/.test(t) ? "Nightlife"
+        : /restaurant|food|meal/.test(t) ? "Food & Drinks"
+        : /gym|fitness|yoga/.test(t) ? "Fitness"
+        : /store|shop|market|clothing/.test(t) ? "Shopping"
+        : /entertainment|amusement|bowling|theater|museum|park/.test(t) ? "Entertainment" : "Other";
       const wk = (p.regularOpeningHours && p.regularOpeningHours.weekdayDescriptions) || [];
       const hrs = (i) => (wk[i] || "").split(": ").slice(1).join(": ");
       set("hwd", hrs(0)); set("hwe", hrs(5));
-      toast("Filled from Google. Check everything, then add a photo.");
+      if (auto) $("f").requestSubmit(); else toast("Filled from Google. Check everything, then submit.");
     } catch (e) {
       toast("Google lookup failed: " + e.message);
-    } finally { $("gp").disabled = false; }
-  });
+    } finally { $("gp").disabled = false; $("gps").disabled = false; }
+  }
+  $("gp").addEventListener("click", () => lookup(false));
+  $("gps").addEventListener("click", () => lookup(true));
   window.addEventListener("hashchange", render);
 
   $("f").addEventListener("submit", (e) => {
@@ -199,8 +211,6 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
     const name = v("name"), photo = photoData;
     if (!name) return err("ferr", "Enter your business name.");
     if (!v("addr")) return err("ferr", "Enter your address.");
-    if (!v("desc")) return err("ferr", "Add a short description.");
-    if (!photo) return err("ferr", "Add a main photo (drag and drop or choose a file).");
     for (const id of ["web", "ig", "menu"]) if (v(id) && !httpsUrl(v(id))) return err("ferr", "Links must start with https://");
     err("ferr", "");
     const wd = v("hwd"), we = v("hwe");
@@ -209,7 +219,7 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
     const place = {
       id, name, city: v("city"), neighborhood: "", category: v("cat"), vibe: v("vibe"), vibes: [],
       isFeatured: false, hasWalkthroughVideo: false, walkthroughVideoUrl: "",
-      description: v("desc"), image: photo, gallery: [], address: v("addr"),
+      description: v("desc") || `${name} is a ${v("cat")} spot in ${v("city")}.`, image: photo || ph(name), gallery: [], address: v("addr"),
       hours: wd && we ? days.map(([day, hours]) => ({ day, hours })) : [],
       highlights: v("hl").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 8), specials: [],
       links: { website: httpsUrl(v("web")), instagram: httpsUrl(v("ig")), facebook: "", menu: httpsUrl(v("menu")) },
