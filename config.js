@@ -1,2 +1,2 @@
 // Paste these from Supabase: Project Settings -> API. The anon key is meant to be public.
-window.QCH_CONFIG = { SUPABASE_URL: "https://qhbqzhremywofnnjfdio.supabase.co", SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6..." };
+window.QCH_CONFIG = { SUPABASE_URL: "https://qhbqzhremywofnnjfdio.supabase.co", SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFoYnF6aHJlbXl3b2ZubmpmZGlvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NjM3MjAsImV4cCI6MjExMjUzOTcyMH0.slIUifRdXsJrwi7c3XLUpp4v1NNBZOjrz4o9T3DSrvE" };
