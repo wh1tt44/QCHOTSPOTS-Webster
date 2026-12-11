@@ -1,11 +1,96 @@
 /* QCHotspots shared runtime. Load AFTER config.js and BEFORE places.js on every public page.
-   1) Logs anonymous events to Supabase (visitor id, pings, page views, card/action clicks).
-   2) Merges approved Supabase listings into window.PLACES when places.js assigns it. */
+   1) Visitor accounts (Supabase Auth over plain fetch, shared by all public pages via localStorage).
+   2) Logs anonymous or signed-in events to Supabase (visitor id, pings, page views, clicks).
+   3) Merges approved Supabase listings into window.PLACES when places.js assigns it. */
 (() => {
   const C = window.QCH_CONFIG || {};
   if (!C.SUPABASE_URL || !C.SUPABASE_ANON_KEY) { window.QCH_TRACK = () => {}; return; }
   const H = { apikey: C.SUPABASE_ANON_KEY };
   if (/^eyJ/.test(C.SUPABASE_ANON_KEY)) H.Authorization = "Bearer " + C.SUPABASE_ANON_KEY; // legacy anon keys are JWTs; publishable keys are not
+
+  /* ---------- Visitor accounts ---------- */
+  const SKEY = "qch:session";
+  const getS = () => { try { return JSON.parse(localStorage.getItem(SKEY)); } catch { return null; } };
+  const setS = (s) => { try { s ? localStorage.setItem(SKEY, JSON.stringify(s)) : localStorage.removeItem(SKEY); } catch {} };
+  const pack = (d) => d && d.access_token
+    ? { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000 }
+    : null;
+
+  async function authCall(path, body) {
+    const r = await fetch(C.SUPABASE_URL + "/auth/v1/" + path, {
+      method: "POST",
+      headers: { apikey: C.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(d.msg || d.error_description || d.message || "auth-failed"); e.status = r.status; throw e; }
+    return d;
+  }
+
+  // Returns a valid access token (refreshing if needed) or null.
+  async function token() {
+    const s = getS();
+    if (!s) return null;
+    if (s.expires_at - Date.now() > 60000) return s.access_token;
+    try {
+      const n = pack(await authCall("token?grant_type=refresh_token", { refresh_token: s.refresh_token }));
+      setS(n);
+      return n ? n.access_token : null;
+    } catch (e) {
+      if (e.status >= 400 && e.status < 500) { // session is dead: sign the visitor out locally
+        setS(null);
+        try { localStorage.setItem("qch:user", "null"); } catch {}
+        return null;
+      }
+      return s.access_token; // network problem: keep the old token for now
+    }
+  }
+
+  window.QCH_AUTH = {
+    async signUp({ name, email, password }) {
+      let d;
+      try { d = await authCall("signup", { email, password, data: { name } }); }
+      catch (e) { if (e.status === 422 || /already/i.test(e.message)) throw new Error("exists"); throw e; }
+      // With email confirmation on, an existing email comes back as a user with no identities.
+      const u = d.user || d;
+      if (Array.isArray(u.identities) && u.identities.length === 0) throw new Error("exists");
+      const s = pack(d);
+      if (!s) throw new Error("confirm"); // email confirmation is on
+      setS(s);
+      return { name };
+    },
+    async signIn({ email, password }) {
+      let d;
+      try { d = await authCall("token?grant_type=password", { email, password }); }
+      catch (e) { if (/not confirmed/i.test(e.message)) throw new Error("unconfirmed"); throw e; }
+      setS(pack(d));
+      const m = (d.user && d.user.user_metadata) || {};
+      return { name: m.name || email.split("@")[0] };
+    },
+    // Sends the reset email. Always succeeds from the visitor's view (doesn't reveal if the email exists).
+    async reset(email) {
+      const back = encodeURIComponent(new URL("directory.html", location.href).href);
+      await authCall("recover?redirect_to=" + back, { email });
+    },
+    // Called with the tokens from the reset link (#access_token=...&type=recovery).
+    async resetPassword(tokens, password) {
+      const r = await fetch(C.SUPABASE_URL + "/auth/v1/user", {
+        method: "PUT",
+        headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + tokens.access_token, "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { const e = new Error(d.msg || d.message || "reset-failed"); e.status = r.status; throw e; }
+      setS(pack({ access_token: tokens.access_token, refresh_token: tokens.refresh_token, expires_in: +tokens.expires_in || 3600 }));
+      const m = d.user_metadata || {};
+      return { name: m.name || (d.email || "").split("@")[0] };
+    },
+    async signOut() {
+      const s = getS();
+      setS(null);
+      if (s) fetch(C.SUPABASE_URL + "/auth/v1/logout", { method: "POST", headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + s.access_token } }).catch(() => {});
+    },
+  };
 
   /* ---------- Events ---------- */
   let vid;
@@ -17,11 +102,13 @@
     }
   } catch { vid = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
 
-  function send(type, placeId) {
+  async function send(type, placeId) {
     try {
+      const t = await token();
+      const headers = { ...H, "Content-Type": "application/json", Prefer: "return=minimal" };
+      if (t) headers.Authorization = "Bearer " + t; // server fills user_id from this token
       fetch(C.SUPABASE_URL + "/rest/v1/events", {
-        method: "POST", keepalive: true,
-        headers: { ...H, "Content-Type": "application/json", Prefer: "return=minimal" },
+        method: "POST", keepalive: true, headers,
         body: JSON.stringify({ visitor: vid, type: String(type).slice(0, 40), place_id: placeId ? String(placeId).slice(0, 120) : null }),
       }).catch(() => {});
     } catch {}
