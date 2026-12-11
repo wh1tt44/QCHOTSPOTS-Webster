@@ -35,6 +35,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
     <h2>Creator sign in</h2>
     <label>Email<input id="em" type="email" autocomplete="email"></label>
     <label>Password<input id="pw" type="password" autocomplete="current-password"></label>
+    <p><button class="btn" id="eye" type="button">Show password</button></p>
     <p class="err" id="lerr" hidden></p>
     <p><button class="btn gold" id="go">Sign in</button></p>
   </section>
@@ -64,13 +65,24 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const C = window.QCH_CONFIG || {};
-  if (!C.SUPABASE_URL || !window.supabase) { $("setup").hidden = false; return; }
+  if (!C.SUPABASE_URL || !C.SUPABASE_ANON_KEY || !window.supabase) { $("setup").hidden = false; return; }
   const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
   let places = [], photo = null, email = "";
+  const lerr = (m) => { $("lerr").textContent = m; $("lerr").hidden = !m; };
+
+  $("eye").addEventListener("click", () => {
+    const show = $("pw").type === "password";
+    $("pw").type = show ? "text" : "password";
+    $("eye").textContent = show ? "Hide password" : "Show password";
+  });
 
   async function load() {
     const { data: st, error } = await sb.rpc("admin_stats");
-    if (error) { await sb.auth.signOut(); $("app").hidden = true; $("login").hidden = false; $("out").hidden = true; $("lerr").textContent = "This account isn't a creator account."; $("lerr").hidden = false; return; }
+    if (error) {
+      await sb.auth.signOut(); $("app").hidden = true; $("login").hidden = false; $("out").hidden = true;
+      lerr(/not allowed/i.test(error.message) ? "Signed in, but this email isn't in the admins table. Add it in the SQL Editor." : "Couldn't load the dashboard: " + error.message);
+      return;
+    }
     $("login").hidden = true; $("app").hidden = false; $("out").hidden = false;
     $("stats").innerHTML = [["Active now", st.active_now], ["Today", st.day], ["7 days", st.week], ["30 days", st.month], ["12 months", st.year]]
       .map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join("");
@@ -86,9 +98,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
   }
 
   $("go").addEventListener("click", async () => {
-    const { error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
-    if (error) { $("lerr").textContent = "Wrong email or password."; $("lerr").hidden = false; return; }
-    $("pw").value = ""; $("lerr").hidden = true; load();
+    lerr("");
+    const { data, error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
+    if (error) { lerr(/invalid login/i.test(error.message) ? "Wrong email or password. If you never set a password for this user, reset it in Supabase (Authentication → Users)." : error.message); return; }
+    email = data.user.email; load();
   });
   $("out").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
 
@@ -141,7 +154,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
   sb.auth.getSession().then(({ data }) => {
     if (data.session) { email = data.session.user.email; load(); } else $("login").hidden = false;
   });
-  sb.auth.onAuthStateChange((_e, s) => { if (s) email = s.user.email; });
 })();
 </script>
 </body>
