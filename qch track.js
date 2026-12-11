@@ -4,7 +4,8 @@
 (() => {
   const C = window.QCH_CONFIG || {};
   if (!C.SUPABASE_URL || !C.SUPABASE_ANON_KEY) { window.QCH_TRACK = () => {}; return; }
-  const H = { apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + C.SUPABASE_ANON_KEY };
+  const H = { apikey: C.SUPABASE_ANON_KEY };
+  if (/^eyJ/.test(C.SUPABASE_ANON_KEY)) H.Authorization = "Bearer " + C.SUPABASE_ANON_KEY; // legacy anon keys are JWTs; publishable keys are not
 
   /* ---------- Events ---------- */
   let vid;
@@ -36,13 +37,15 @@
   let remote = [];
   try {
     const x = new XMLHttpRequest(); // synchronous on purpose: PLACES must be ready before the page script runs
-    x.open("GET", C.SUPABASE_URL + "/rest/v1/places?select=data&status=eq.approved&order=created_at.asc", false);
+    x.open("GET", C.SUPABASE_URL + "/rest/v1/places?select=data&status=eq.approved&order=created_at.asc&_=" + Date.now(), false);
     Object.entries(H).forEach(([k, v]) => x.setRequestHeader(k, v));
     x.send();
-    if (x.status !== 200) throw new Error("bad status");
+    if (x.status !== 200) throw new Error("status " + x.status + " " + x.responseText);
     remote = JSON.parse(x.responseText).map((r) => r.data).filter((p) => p && p.id);
+    console.log("[QCH] live places loaded:", remote.length);
     try { localStorage.setItem("qch:remote", JSON.stringify(remote)); } catch {}
-  } catch {
+  } catch (err) {
+    console.warn("[QCH] couldn't load live places, using last saved copy:", err && err.message);
     try { remote = JSON.parse(localStorage.getItem("qch:remote") || "[]"); } catch { remote = []; }
   }
 
@@ -58,19 +61,4 @@
       });
     },
   });
-})();/* Anonymous visit tracking. Does nothing until config.js has your Supabase details. */
-(() => {
-  const C = window.QCH_CONFIG || {};
-  if (!C.SUPABASE_URL || !C.SUPABASE_ANON_KEY) return;
-  let v;
-  try { v = localStorage.getItem("qch:vid"); if (!v) { v = crypto.randomUUID(); localStorage.setItem("qch:vid", v); } }
-  catch { v = "anon-" + Math.random().toString(36).slice(2); }
-  const send = (type, placeId) => fetch(C.SUPABASE_URL + "/rest/v1/events", {
-    method: "POST", keepalive: true,
-    headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + C.SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ visitor: v, type, place_id: placeId || null }),
-  }).catch(() => {});
-  window.QCH_TRACK = send;
-  send("page_" + (location.pathname.split("/").pop().replace(".html", "") || "index"));
-  setInterval(() => { if (!document.hidden) send("ping"); }, 30000);
 })();
