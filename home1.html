@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>QCHotspots | Featured</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0a0a0c;color:#f5f2ea;font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+#scroller{height:100vh;height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain}
+.shot{height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;position:relative;overflow:hidden;background:#0a0a0c}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1);transition:transform 7s cubic-bezier(.2,.6,.3,1);will-change:transform}
+.shot.on .bg{transform:scale(var(--z,1.2))}
+.shot::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(0,0,0,.82));pointer-events:none}
+.cap{position:absolute;left:24px;right:24px;bottom:max(10vh,40px);z-index:2;max-width:640px;opacity:0;transform:translateY(24px);transition:opacity .7s .3s,transform .7s .3s}
+.shot.on .cap{opacity:1;transform:none}
+.kick{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#fbbf24;font-weight:800}
+.cap h1,.cap h2{margin:6px 0 8px;font-size:clamp(32px,8vw,64px);line-height:1.05}
+.cap p{margin:0 0 14px;color:#d8d3c6;line-height:1.5}
+.pills{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.pills li{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.14);font-size:13px}
+.btn{display:inline-block;padding:11px 22px;border-radius:999px;background:#fbbf24;color:#0a0a0c;font-weight:800;text-decoration:none}
+#skip{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:30;padding:9px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(10,10,12,.55);backdrop-filter:blur(10px);color:#f5f2ea;font-size:13px;font-weight:700;letter-spacing:.06em;text-decoration:none;transition:background .4s,color .4s,border-color .4s,padding .4s}
+#skip.ready{background:#fbbf24;color:#0a0a0c;border-color:#fbbf24;padding:9px 22px;cursor:pointer}
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;font-size:13px;letter-spacing:.4em;font-weight:800;pointer-events:none;transition:opacity .5s;animation:bob 1.6s ease-in-out infinite}
+#hint.gone{opacity:0}
+@keyframes bob{50%{margin-top:10px}}
+#sky{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#bfe3ff,#4a90d9 55%,#16325c)}
+#sky.go{animation:sky .9s ease-in-out}
+@keyframes sky{0%{opacity:0;transform:scale(.6)}45%{opacity:1;transform:scale(2.2)}100%{opacity:0;transform:scale(4)}}
+.end{display:grid;place-items:center;text-align:center;padding:24px}
+.end::after{display:none}
+.end .cap{position:static;opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.bg,.cap{transition:none}#hint{animation:none}#sky.go{animation:none}}
+</style>
+</head>
+<body>
+<a id="skip">Featured</a>
+<div id="hint">SCROLL</div>
+<div id="sky"></div>
+<main id="scroller"></main>
+<script src="places.js"></script>
+<script>
+(() => {
+  const P = (window.PLACES || []).filter((p) => p.isFeatured).slice(0, 5); // slot cap: 5
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const img = (u) => u + "?auto=format&fit=crop&w=1400&q=70";
+  const sc = document.getElementById("scroller");
+  const skip = document.getElementById("skip");
+
+  const end = `<section class="shot end"><div class="cap"><div class="kick">That's the cycle</div><h2>See every spot in the Quad Cities</h2><a class="btn" href="directory.html">Explore all spots</a></div></section>`;
+
+  if (!P.length) {
+    sc.innerHTML = end;
+  } else {
+    sc.innerHTML = P.map((p, bi) => {
+      const imgs = [p.image, ...(p.gallery || [])];
+      const open = `business.html?id=${encodeURIComponent(p.id)}&from=featured`;
+      const shots = [
+        { z: 1.15, k: `${p.city} · ${p.category}`, h: p.name, body: "" },
+        { z: 1.35, k: "Front door", h: p.name, body: esc(p.address || "") },
+        { z: 1.25, k: "Inside", h: "Step in", body: esc(p.description || "") },
+        { z: 1.2, k: "Signature offerings", h: "What else they have",
+          body: `<ul class="pills">${(p.highlights || []).slice(0, 5).map((h) => `<li>${esc(h)}</li>`).join("")}</ul><a class="btn" href="${esc(open)}">Open this spot</a>` },
+      ];
+      return shots.map((s, si) => `
+        <section class="shot" data-b="${bi}">
+          <img class="bg" style="--z:${s.z}" src="${esc(img(imgs[si % imgs.length]))}" alt="" ${bi + si ? 'loading="lazy"' : ""} draggable="false">
+          <div class="cap"><div class="kick">${esc(s.k)}</div>${si === 0 ? "<h1>" : "<h2>"}${esc(s.h)}${si === 0 ? "</h1>" : "</h2>"}${s.body && !s.body.startsWith("<") ? `<p>${s.body}</p>` : s.body}</div>
+        </section>`).join("");
+    }).join("") + end;
+  }
+
+  // Featured -> Skip morph
+  setTimeout(() => {
+    skip.textContent = "Skip →";
+    skip.href = "directory.html";
+    skip.classList.add("ready");
+  }, 1800);
+
+  // SCROLL prompt fades on first scroll
+  sc.addEventListener("scroll", () => document.getElementById("hint").classList.add("gone"), { once: true, passive: true });
+
+  // Camera push-in per shot + sky-zoom between businesses
+  const sky = document.getElementById("sky");
+  let cur = -1;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      const on = e.intersectionRatio >= 0.6;
+      e.target.classList.toggle("on", on);
+      if (on && e.target.dataset.b !== undefined) {
+        const b = +e.target.dataset.b;
+        if (cur !== -1 && b !== cur) { sky.classList.remove("go"); void sky.offsetWidth; sky.classList.add("go"); }
+        cur = b;
+      }
+    });
+  }, { root: sc, threshold: [0, 0.6] });
+  sc.querySelectorAll(".shot").forEach((s) => io.observe(s));
+})();
+</script>
+</body>
+</html>
