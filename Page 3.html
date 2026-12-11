@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QCHotspots — Roam &amp; Pour</title>
+  <title>QCHotspots</title>
   <style>
     /* ============================================================
        QCHotspots Page 3: Design Tokens & Theme (Light / Dark)
@@ -165,22 +165,6 @@
       border-color: var(--gold);
       color: #0a0a0c;
       font-weight: 700;
-    }
-
-    .demo-toggle {
-      margin-left: auto;
-      font-size: 12px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      border: 1px dashed var(--btnline);
-      background: var(--panel2);
-      color: var(--dim);
-      transition: border-color 0.2s, color 0.2s;
-    }
-
-    .demo-toggle:hover {
-      border-color: var(--gold);
-      color: var(--text);
     }
 
     /* Hero Media */
@@ -378,6 +362,10 @@
       border: 1px solid var(--line);
       border-radius: 18px;
       padding: 16px;
+    }
+
+    .card[hidden] {
+      display: none;
     }
 
     .card h2 {
@@ -708,15 +696,11 @@
       <div class="context">
         <span class="chip">You came from: <strong id="ctx-source">Page 2 Featured</strong></span>
         <span class="chip gold" id="ctx-status">★ Featured</span>
-        <button type="button" class="demo-toggle" id="btn-toggle-featured" title="Preview Featured vs. Non-featured state">
-          Switch to Non-featured
-        </button>
       </div>
 
       <!-- Hero Media & Walkthrough Video Player -->
       <section class="hero" id="hero-container">
         <img class="hero-media" id="hero-img" src="" alt="" />
-        <button type="button" class="play" id="btn-play-walkthrough">▶ Watch walkthrough</button>
       </section>
 
       <!-- Photo Gallery Thumbnails -->
@@ -833,65 +817,48 @@
     <div class="toast" id="toast" role="status" hidden></div>
   </div>
 
+  <!-- Shared business data (must load before the main script) -->
+  <script src="places.js"></script>
+
   <script>
     /* ============================================================
        QCHotspots Page 3: Vanilla JS State, Tracking & Rendering
+       URL format: business.html?id=roam-pour&from=featured
        ============================================================ */
     (() => {
       const DEDUPE_MS = 5000; // ignore repeat taps of the same action inside this window
       const MILESTONE = 10;   // fire onViewMilestoneReport every N views
       const INTENT = ["walkthrough_play", "wishlist_save", "been_mark", "directions_click", "link_click", "share"];
 
-      const SAMPLE_PLACE = {
-        id: "roam-pour",
-        name: "Roam & Pour",
-        city: "Davenport",
-        neighborhood: "Downtown Davenport",
-        category: "Coffee",
-        vibes: ["This Weekend", "Laptop friendly", "Patio"],
-        isFeatured: true,
-        hasWalkthroughVideo: true,
-        walkthroughVideoUrl: "", // add an .mp4 URL; featured spots only
-        image: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=75",
-        gallery: [
-          "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=500&q=70",
-          "https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=500&q=70",
-        ],
-        description: "Small-batch espresso and a slow-morning patio by the river. We bake the scones every dawn.",
-        address: "123 River Dr, Davenport, IA 52801",
-        hours: [
-          { day: "Monday", hours: "7 AM – 6 PM" },
-          { day: "Tuesday", hours: "7 AM – 6 PM" },
-          { day: "Wednesday", hours: "7 AM – 6 PM" },
-          { day: "Thursday", hours: "7 AM – 8 PM" },
-          { day: "Friday", hours: "7 AM – 9 PM" },
-          { day: "Saturday", hours: "8 AM – 9 PM" },
-          { day: "Sunday", hours: "8 AM – 4 PM" },
-        ],
-        highlights: ["House-roasted beans", "Riverside patio", "Dog friendly", "Free Wi-Fi"],
-        specials: ["Weekday 2–4 PM: any latte $1 off", "Saturday: live acoustic set at 6 PM"],
-        links: {
-          website: "https://example.com",
-          instagram: "https://instagram.com/",
-          facebook: "",
-          menu: "https://example.com/menu",
-        },
-        reviews: [
-          { id: "r1", author: "Jess M.", rating: 5, date: "2026-11-02", text: "Best oat latte in the Quad Cities. The patio at sunset is unreal.", vibe: "Chill, great for dates" },
-          { id: "r2", author: "Marcus T.", rating: 4, date: "2026-10-18", text: "Got a lot of work done here. Gets busy Saturday mornings.", vibe: "Quiet on weekdays" },
-          { id: "r3", author: "Priya S.", rating: 5, date: "2026-09-27", text: "The scones sell out fast, so go early. Staff remembered my order the second visit.", vibe: "Friendly, cozy" },
-        ],
-      };
+      /* ---------- Load the clicked business from the URL ---------- */
+      const params = new URLSearchParams(location.search);
+      const PLACE = (window.PLACES || []).find((p) => p.id === params.get("id"));
+      if (!PLACE) {
+        document.getElementById("app").innerHTML =
+          '<p style="padding:40px;font-family:system-ui,sans-serif">Spot not found. <a href="directory.html">Back to the directory</a></p>';
+        return;
+      }
+      const SOURCE = params.get("from") === "featured" ? "Page 2 Featured" : "Page 2 Free Listing";
+
+      // Stored image URLs have no size; add one for this page.
+      const sized = (u, w, q) => `${u}?auto=format&fit=crop&w=${w}&q=${q}`;
+      const heroUrl = sized(PLACE.image, 1200, 75);
+
+      document.title = `${PLACE.name} | QCHotspots`;
 
       /* ---------- Application State ---------- */
       const state = {
-        place: { ...SAMPLE_PLACE },
-        trafficSource: "Page 2 Featured",
+        place: {
+          ...PLACE,
+          image: heroUrl,
+          gallery: (PLACE.gallery || []).map((u) => sized(u, 500, 70)),
+        },
+        trafficSource: SOURCE,
         user: null,
         wished: false,
         been: false,
         playing: false,
-        heroImg: SAMPLE_PLACE.image,
+        heroImg: heroUrl,
         events: [],
         frozenReport: null,
         pendingAction: null,
@@ -1112,9 +1079,6 @@
         const statusChip = document.getElementById("ctx-status");
         statusChip.textContent = featured ? "★ Featured" : "Non-featured listing";
         statusChip.className = `chip ${featured ? "gold" : ""}`;
-
-        const toggleBtn = document.getElementById("btn-toggle-featured");
-        toggleBtn.textContent = featured ? "Switch to Non-featured" : "Switch to Featured";
       }
 
       function renderHeroAndGallery() {
@@ -1127,7 +1091,7 @@
           if (validVid) {
             heroContainer.innerHTML = `<video class="hero-media" src="${escapeHtml(validVid)}" poster="${escapeHtml(state.heroImg)}" controls autoplay playsInline></video>`;
           } else {
-            heroContainer.innerHTML = `<div class="hero-media video-ph"><div>Walkthrough video goes here. Add <code>walkthroughVideoUrl</code> to this place.</div></div>`;
+            heroContainer.innerHTML = `<div class="hero-media video-ph"><div>Walkthrough video goes here. Add <code>walkthroughVideoUrl</code> to this place in places.js.</div></div>`;
           }
         } else {
           heroContainer.innerHTML = `
@@ -1367,24 +1331,11 @@
       /* ---------- Event Wiring ---------- */
       function initEvents() {
         document.getElementById("btn-back-p2").addEventListener("click", () => {
-          say("Navigating back to Page 2 directory...");
+          location.href = "directory.html";
         });
 
         document.getElementById("btn-back-p1").addEventListener("click", () => {
-          say("Replaying Page 1 onboarding tour...");
-        });
-
-        // Toggle Featured vs. Non-featured for easy live testing
-        document.getElementById("btn-toggle-featured").addEventListener("click", () => {
-          const nextFeatured = !state.place.isFeatured;
-          state.place.isFeatured = nextFeatured;
-          state.trafficSource = nextFeatured ? "Page 2 Featured" : "Page 2 Free Listing";
-          if (!nextFeatured) state.playing = false;
-          state.frozenReport = null;
-          renderContext();
-          renderHeroAndGallery();
-          renderReport();
-          say(nextFeatured ? "Switched to Featured listing" : "Switched to Non-featured listing");
+          location.href = "index.html";
         });
 
         // Wishlist toggle
@@ -1423,10 +1374,12 @@
           track("directions_click", "side");
         });
 
-        // Share / Copy link
+        // Share / Copy link (the URL includes ?id=..., so it opens this exact business)
         document.getElementById("act-share").addEventListener("click", async () => {
           track("share");
-          const url = window.location.href;
+          const shareUrl = new URL(window.location.href);
+          shareUrl.searchParams.delete("from"); // don't carry this visitor's traffic source into shared links
+          const url = shareUrl.href;
           try {
             if (navigator.share) {
               await navigator.share({
