@@ -820,7 +820,9 @@
   </div>
 
   <!-- Shared business data (must load before the main script) -->
-  <script src="places.js"></script>
+  <script src="config.js"></script>
+<script src="qch-track.js"></script>
+<script src="places.js"></script>
 
   <script>
     /* ============================================================
@@ -843,7 +845,7 @@
       const SOURCE = params.get("from") === "featured" ? "Page 2 Featured" : "Page 2 Free Listing";
 
       // Stored image URLs have no size; add one for this page.
-      const sized = (u, w, q) => `${u}?auto=format&fit=crop&w=${w}&q=${q}`;
+      const sized = (u, w, q) => (/unsplash\.com/.test(u) ? `${u}?auto=format&fit=crop&w=${w}&q=${q}` : u);
       const heroUrl = sized(PLACE.image, 1200, 75);
 
       document.title = `${PLACE.name} | QCHotspots`;
@@ -1029,6 +1031,7 @@
         };
         state.events = [...state.events, ev];
         saveEvents(state.place.id, state.events);
+        if (window.QCH_TRACK) window.QCH_TRACK(type, state.place.id);
 
         if (type === "view") {
           const n = state.events.filter((e) => e.type === "view").length;
