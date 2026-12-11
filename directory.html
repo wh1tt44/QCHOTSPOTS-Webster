@@ -59,6 +59,7 @@
         .btn.gold { background: var(--gold); border-color: var(--gold); color: #0a0a0c; font-weight: 700; }
         .btn.round { width: 34px; height: 34px; padding: 0; }
         .btn.big { padding: 11px 28px; font-size: 15px; }
+        .linkbtn { background: none; border: 0; padding: 0; color: var(--goldtext); font-weight: 600; font-size: 12px; text-decoration: underline; }
 
         /* Zones */
         .zone { max-width: 1080px; margin: 26px auto 0; padding: 0 16px; }
@@ -217,7 +218,7 @@
         </aside>
     </div>
 
-    <!-- Sign in / create account modal (demo auth: swap CONFIG.signIn and CONFIG.signUp for your real server) -->
+    <!-- Sign in / create account modal (real accounts through Supabase Auth, see qch-track.js) -->
     <div class="backdrop center" id="auth-modal" hidden>
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
             <div class="tabs" role="tablist">
@@ -252,7 +253,27 @@
                     <button type="submit" class="btn gold" id="auth-submit">Sign in</button>
                 </div>
             </form>
+            <p class="fine signin-only"><button type="button" class="linkbtn" data-act="forgot">Forgot password?</button></p>
             <p class="fine">Your password is only used to sign you in. It is never shown or kept on this page.</p>
+        </div>
+    </div>
+
+    <!-- Set a new password (opened from the link in the reset email) -->
+    <div class="backdrop center" id="reset-modal" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+            <h3 id="reset-title">Set a new password</h3>
+            <form id="reset-form" novalidate>
+                <label>New password
+                    <input type="password" id="rp1" autocomplete="new-password" maxlength="128">
+                </label>
+                <label>Confirm password
+                    <input type="password" id="rp2" autocomplete="new-password" maxlength="128">
+                </label>
+                <p class="auth-error" id="reset-error" role="alert" hidden></p>
+                <div class="modal-actions">
+                    <button type="submit" class="btn gold">Save password</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -265,20 +286,12 @@
 
     <script>
         /* ============================================================
-           CONFIG: connect your other pages and real auth here
+           CONFIG: connect your other pages and auth here
            ============================================================ */
-        const DEMO_DB = new Map();
-        async function hashPw(password, salt) {
-            const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
-            const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 210000, hash: 'SHA-256' }, key, 256);
-            return new Uint8Array(bits);
-        }
-        function sameBytes(a, b) {
-            if (a.length !== b.length) return false;
-            let d = 0;
-            for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
-            return d === 0;
-        }
+        const AUTHAPI = () => {
+            if (!window.QCH_AUTH) throw new Error('Accounts aren’t connected yet. Check config.js.');
+            return window.QCH_AUTH;
+        };
 
         const CONFIG = {
             // Opens the single business page for the clicked place.
@@ -290,28 +303,11 @@
             onBackToPage1() {
                 window.location.href = 'index.html';
             },
-            // DEMO ONLY: accounts live in memory and vanish on refresh.
-            // Replace both with calls to your server, for example:
-            //   fetch('/api/signin', { method: 'POST', credentials: 'include',
-            //     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })
-            // Real security (password hashing, sessions, rate limits) must happen on the server.
-            // Return { name } on success, throw on failure.
-            async signUp({ name, email, password }) {
-                if (!window.crypto || !crypto.subtle) throw new Error('A secure (https) connection is required.');
-                if (DEMO_DB.has(email)) throw new Error('exists');
-                const salt = crypto.getRandomValues(new Uint8Array(16));
-                DEMO_DB.set(email, { name, salt, hash: await hashPw(password, salt) });
-                return { name };
-            },
-            async signIn({ email, password }) {
-                if (!window.crypto || !crypto.subtle) throw new Error('A secure (https) connection is required.');
-                const acct = DEMO_DB.get(email);
-                const salt = acct ? acct.salt : new Uint8Array(16);
-                const hash = await hashPw(password, salt); // runs even for unknown emails so timing doesn't reveal them
-                if (!acct || !sameBytes(hash, acct.hash)) throw new Error('bad-credentials');
-                return { name: acct.name };
-            },
-            async signOut() {}
+            // Real accounts (Supabase Auth). Return { name } on success, throw on failure.
+            async signUp(a) { return AUTHAPI().signUp(a); },
+            async signIn(a) { return AUTHAPI().signIn(a); },
+            async signOut() { return AUTHAPI().signOut(); },
+            async reset(email) { return AUTHAPI().reset(email); }
         };
 
         /* ============================================================
@@ -450,6 +446,7 @@
             AUTH.mode = mode;
             const up = mode === 'signup';
             document.querySelectorAll('.signup-only').forEach((el) => { el.hidden = !up; });
+            document.querySelectorAll('.signin-only').forEach((el) => { el.hidden = up; });
             $('tab-signin').setAttribute('aria-selected', String(!up));
             $('tab-signup').setAttribute('aria-selected', String(up));
             $('auth-title').textContent = up ? 'Create your QCHotspots account' : 'Sign in to QCHotspots';
@@ -510,19 +507,41 @@
             } catch (err) {
                 $('pw-input').value = '';
                 $('pw2-input').value = '';
-                if (!signup) {
-                    AUTH.fails++;
-                    if (AUTH.fails >= 5) {
-                        AUTH.lockUntil = Date.now() + Math.min(30000 * Math.pow(2, AUTH.fails - 5), 300000);
+                const m = (err && err.message) || '';
+                if (m.indexOf('connected') !== -1) {
+                    authError(m);
+                } else if (!signup) {
+                    if (m === 'unconfirmed') {
+                        authError('Confirm your email first. Check your inbox for the link.');
+                    } else {
+                        AUTH.fails++;
+                        if (AUTH.fails >= 5) {
+                            AUTH.lockUntil = Date.now() + Math.min(30000 * Math.pow(2, AUTH.fails - 5), 300000);
+                        }
+                        authError('Incorrect password, or there’s no account with that email. You can tap Forgot password.');
                     }
-                    authError('Incorrect email or password.');
-                } else if (err && err.message && err.message.indexOf('secure') !== -1) {
-                    authError(err.message);
+                } else if (m === 'exists') {
+                    setAuthMode('signin');
+                    authError('That email already has an account. Sign in, or tap Forgot password.');
+                } else if (m === 'confirm') {
+                    authError('Check your email to confirm your account, then sign in.');
                 } else {
-                    authError('We couldn’t create that account. Try signing in, or use a different email.');
+                    authError('We couldn’t create that account. Try again in a moment.');
                 }
             } finally {
                 updateLock();
+            }
+        }
+
+        async function forgotPassword() {
+            const email = $('email-input').value.trim().toLowerCase();
+            if (!emailOk(email)) return authError('Type your email above first, then tap Forgot password.');
+            authError('');
+            try {
+                await CONFIG.reset(email);
+                toast('If that email has an account, a reset link is on its way.');
+            } catch (e) {
+                authError('Couldn’t send the email right now. Try again in a minute.');
             }
         }
 
@@ -534,7 +553,7 @@
         }
 
         async function signOut() {
-            await CONFIG.signOut();
+            try { await CONFIG.signOut(); } catch {}
             user = null;
             clearTimeout(idleTimer);
             wish = []; been = []; winner = null;
@@ -755,6 +774,7 @@
                 case 'close-auth': closeAuth(); break;
                 case 'auth-tab': setAuthMode(el.dataset.mode); break;
                 case 'toggle-pw': setPwVisible($('pw-input').type === 'password'); break;
+                case 'forgot': forgotPassword(); break;
                 case 'spin': spin(); break;
             }
         });
@@ -787,6 +807,38 @@
         });
 
         ['click', 'keydown', 'pointerdown'].forEach((ev) => document.addEventListener(ev, touchSession, { passive: true }));
+
+        /* ---------- Password reset (link from the email lands here with #access_token=...&type=recovery) ---------- */
+        const hp = new URLSearchParams(location.hash.slice(1));
+        const REC = hp.get('type') === 'recovery' && hp.get('access_token') ? Object.fromEntries(hp) : null;
+        if (REC) {
+            history.replaceState(null, '', location.pathname + location.search);
+            $('reset-modal').hidden = false;
+        } else if (hp.get('error')) {
+            history.replaceState(null, '', location.pathname + location.search);
+            setTimeout(() => toast('That reset link expired. Request a new one.'), 300);
+        }
+
+        $('reset-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const a = $('rp1').value;
+            const show = (m) => { $('reset-error').textContent = m; $('reset-error').hidden = !m; };
+            const problem = pwProblem(a, '');
+            if (problem) return show(problem);
+            if (a !== $('rp2').value) return show('Passwords don’t match.');
+            try {
+                const u = await AUTHAPI().resetPassword(REC, a);
+                user = { name: u.name };
+                sv('qch:user', user);
+                $('reset-modal').hidden = true;
+                renderAuth();
+                renderZones();
+                touchSession();
+                toast('Password updated. You’re signed in.');
+            } catch (err) {
+                show('That link expired. Request a new one with Forgot password.');
+            }
+        });
 
         /* ============================================================
            START
