@@ -258,6 +258,9 @@
 
     <div class="toast" id="toast" role="status" hidden></div>
 
+    <!-- Shared business data (must load before the main script) -->
+    <script src="places.js"></script>
+
     <script>
         /* ============================================================
            CONFIG: connect your other pages and real auth here
@@ -276,14 +279,14 @@
         }
 
         const CONFIG = {
-            // Page 3 (business page) is its own page. Route to it here.
+            // Opens the single business page for the clicked place.
+            // "from" tells the business page which traffic source to log.
             onOpenBusinessPage(place) {
-                console.log('Open Page 3:', place.id);
-                // window.location.href = 'business.html?id=' + place.id;
+                window.location.href = 'business.html?id=' + encodeURIComponent(place.id) +
+                    '&from=' + (place.isFeatured ? 'featured' : 'free');
             },
             onBackToPage1() {
-                console.log('Back to Page 1 tour');
-                // window.location.href = 'index.html';
+                window.location.href = 'index.html';
             },
             // DEMO ONLY: accounts live in memory and vanish on refresh.
             // Replace both with calls to your server, for example:
@@ -310,31 +313,13 @@
         };
 
         /* ============================================================
-           DATA
-           description = short blurb written by the business owner.
+           DATA: comes from places.js (window.PLACES)
            Walkthrough badges only show when isFeatured && hasWalkthroughVideo.
            ============================================================ */
-        const PLACES = [
-            { id: 'roam-pour', name: 'Roam & Pour', city: 'Davenport', category: 'Coffee', vibe: 'This Weekend', isFeatured: true, hasWalkthroughVideo: true,
-              description: 'Small-batch espresso and a slow-morning patio by the river. We bake the scones every dawn.',
-              image: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=400&q=70' },
-            { id: 'bass-street-tacos', name: 'Bass St. Street Tacos', city: 'Moline', category: 'Food & Drinks', vibe: 'Tonight', isFeatured: true, hasWalkthroughVideo: true,
-              description: 'Family-run taco window with handmade tortillas, al pastor off the spit and a salsa bar you can’t skip.',
-              image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=400&q=70' },
-            { id: 'district-vinyl-lounge', name: 'District Vinyl Lounge', city: 'Rock Island', category: 'Nightlife', vibe: 'This Weekend', isFeatured: true, hasWalkthroughVideo: false,
-              description: 'Listening-room bar spinning vinyl all night. Craft cocktails, low light, no TVs.',
-              image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=400&q=70' },
-            { id: 'riverbend-roasters', name: 'Riverbend Roasters', city: 'Bettendorf', category: 'Coffee', vibe: 'Tonight', isFeatured: false, hasWalkthroughVideo: true,
-              description: 'Local roaster with a quiet back room for laptops and a pour-over menu that changes weekly.',
-              image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=400&q=70' },
-            { id: 'village-tap-arcade', name: 'Village Tap & Arcade', city: 'Davenport', category: 'Nightlife', vibe: 'This Weekend', isFeatured: false, hasWalkthroughVideo: false,
-              description: 'Twenty taps, forty cabinets and a pinball league every Thursday. Bring quarters or don’t.',
-              image: 'https://images.unsplash.com/photo-1572116469696-31de0f17cc34?auto=format&fit=crop&w=400&q=70' },
-            { id: 'quad-noodle-bar', name: 'Quad Noodle & Dumpling', city: 'East Moline', category: 'Food & Drinks', vibe: 'Tonight', isFeatured: false, hasWalkthroughVideo: false,
-              description: 'Hand-pulled noodles and pan-fried dumplings, made in front of you. Fast and filling.',
-              image: 'https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=400&q=70' }
-        ];
+        const PLACES = window.PLACES || [];
         const FILTERS = ['All', 'Tonight', 'This Weekend', 'Coffee', 'Food & Drinks', 'Nightlife'];
+        // Stored image URLs have no size; add one for the small cards.
+        const thumb = (url) => url + '?auto=format&fit=crop&w=400&q=70';
 
         /* ============================================================
            STATE
@@ -599,9 +584,9 @@
             const wished = wish.includes(p.id), done = been.includes(p.id);
             return `
             <div class="bubble">
-                <button type="button" class="bubble-open" data-act="open" data-id="${p.id}" aria-label="Open ${esc(p.name)}">
+                <button type="button" class="bubble-open" data-act="open" data-id="${esc(p.id)}" aria-label="Open ${esc(p.name)}">
                     <span class="ring">
-                        <img src="${esc(p.image)}" alt="" loading="lazy" draggable="false">
+                        <img src="${esc(thumb(p.image))}" alt="" loading="lazy" draggable="false">
                         ${showWalkthrough(p) ? '<span class="badge">Walkthrough</span>' : ''}
                     </span>
                     <span class="b-body">
@@ -611,8 +596,8 @@
                     </span>
                 </button>
                 <div class="b-actions">
-                    <button type="button" class="mini ${wished ? 'on' : ''}" data-act="wish" data-id="${p.id}">${wished ? '★ Wishlist' : '+ Wishlist'}</button>
-                    <button type="button" class="mini ${done ? 'been' : ''}" data-act="been" data-id="${p.id}">${done ? '✓ Been' : 'Been'}</button>
+                    <button type="button" class="mini ${wished ? 'on' : ''}" data-act="wish" data-id="${esc(p.id)}">${wished ? '★ Wishlist' : '+ Wishlist'}</button>
+                    <button type="button" class="mini ${done ? 'been' : ''}" data-act="been" data-id="${esc(p.id)}">${done ? '✓ Been' : 'Been'}</button>
                 </div>
             </div>`;
         }
@@ -694,8 +679,8 @@
 
         function rowHTML(p, label, act, prefix) {
             return `<div class="row">
-                <button type="button" class="row-name" data-act="open" data-id="${p.id}">${prefix || ''}${esc(p.name)}<small>${esc(p.city)}</small></button>
-                <button type="button" class="mini" data-act="${act}" data-id="${p.id}">${label}</button>
+                <button type="button" class="row-name" data-act="open" data-id="${esc(p.id)}">${prefix || ''}${esc(p.name)}<small>${esc(p.city)}</small></button>
+                <button type="button" class="mini" data-act="${act}" data-id="${esc(p.id)}">${label}</button>
             </div>`;
         }
 
@@ -726,8 +711,8 @@
                             <strong>${esc(winner.name)}</strong>
                             <span>${esc(winner.city)}, ${esc(winner.category)}</span>
                             <div class="result-actions">
-                                <button type="button" class="btn gold" data-act="open" data-id="${winner.id}">Open spot page</button>
-                                <button type="button" class="btn" data-act="been" data-id="${winner.id}">Move to Been</button>
+                                <button type="button" class="btn gold" data-act="open" data-id="${esc(winner.id)}">Open spot page</button>
+                                <button type="button" class="btn" data-act="been" data-id="${esc(winner.id)}">Move to Been</button>
                             </div>
                         </div>` : ''}</div>
                 </div>
@@ -755,7 +740,7 @@
                 case 'filter': filter = el.dataset.value; renderPills(); renderZones(); break;
                 case 'lists': openLists(); break;
                 case 'auth': user ? signOut() : openAuth(); break;
-                case 'back': CONFIG.onBackToPage1(); toast('Heading back to the Page 1 tour'); break;
+                case 'back': CONFIG.onBackToPage1(); break;
                 case 'scroll-left': $('featured-track').scrollBy({ left: -280, behavior: 'smooth' }); break;
                 case 'scroll-right': $('featured-track').scrollBy({ left: 280, behavior: 'smooth' }); break;
                 case 'close-drawer': $('drawer').hidden = true; break;
@@ -795,7 +780,7 @@
 
         ['click', 'keydown', 'pointerdown'].forEach((ev) => document.addEventListener(ev, touchSession, { passive: true }));
 
-                /* ============================================================
+        /* ============================================================
            START
            ============================================================ */
         renderPills();
