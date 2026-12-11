@@ -34,7 +34,7 @@
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") send("ping"); });
 
   /* ---------- Live listings ---------- */
-  let remote = [];
+  let remote = [], dbg = "";
   try {
     const x = new XMLHttpRequest(); // synchronous on purpose: PLACES must be ready before the page script runs
     x.open("GET", C.SUPABASE_URL + "/rest/v1/places?select=data&status=eq.approved&order=created_at.asc&_=" + Date.now(), false);
@@ -43,10 +43,21 @@
     if (x.status !== 200) throw new Error("status " + x.status + " " + x.responseText);
     remote = JSON.parse(x.responseText).map((r) => r.data).filter((p) => p && p.id);
     console.log("[QCH] live places loaded:", remote.length);
+    dbg = "OK: " + remote.length + " live places loaded";
     try { localStorage.setItem("qch:remote", JSON.stringify(remote)); } catch {}
   } catch (err) {
     console.warn("[QCH] couldn't load live places, using last saved copy:", err && err.message);
+    dbg = "FAILED: " + String((err && err.message) || err).slice(0, 160);
     try { remote = JSON.parse(localStorage.getItem("qch:remote") || "[]"); } catch { remote = []; }
+  }
+
+  if (/[?&]debug=1/.test(location.search)) {
+    document.addEventListener("DOMContentLoaded", () => {
+      const b = document.createElement("div");
+      b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:99999;background:#111;color:#fbbf24;font:12px/1.4 monospace;padding:8px 10px;border-radius:8px;max-width:90vw";
+      b.textContent = "QCH track.js: " + dbg + " | PLACES on page: " + ((window.PLACES || []).length);
+      document.body.appendChild(b);
+    });
   }
 
   let store;
