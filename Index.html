@@ -40,12 +40,14 @@ html,body{margin:0;background:#0a0a0c;color:#f5f2ea;font-family:"Avenir Next",Av
 <div id="hint">SCROLL</div>
 <div id="sky"></div>
 <main id="scroller"></main>
+<script src="config.js"></script>
+<script src="qch-track.js"></script>
 <script src="places.js"></script>
 <script>
 (() => {
   const P = (window.PLACES || []).filter((p) => p.isFeatured).slice(0, 5); // slot cap: 5
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const img = (u) => u + "?auto=format&fit=crop&w=1400&q=70";
+  const img = (u) => (/unsplash\.com/.test(u) ? u + "?auto=format&fit=crop&w=1400&q=70" : u);
   const sc = document.getElementById("scroller");
   const skip = document.getElementById("skip");
 
