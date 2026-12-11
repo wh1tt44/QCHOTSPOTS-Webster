@@ -69,14 +69,10 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
         <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload photo">Drag &amp; drop a photo here, or tap to choose<img id="prev" alt="Preview" hidden></div>
         <input id="file" type="file" accept="image/*" hidden>
         <div class="row">
-          <label>Website<input id="web" inputmode="url" maxlength="300"></label>
-          <label>Instagram<input id="ig" inputmode="url" maxlength="300"></label>
+          <label>Website (optional)<input id="web" inputmode="url" maxlength="300"></label>
+          <label>Instagram (optional)<input id="ig" inputmode="url" maxlength="300"></label>
         </div>
-        <label>Menu link<input id="menu" inputmode="url" maxlength="300"></label>
-        <h2 style="margin-top:18px">Plan</h2>
-        <label class="tier"><input type="radio" name="tier" value="free" checked><span><b>Free listing (always free)</b><br>Any local business. Shown in All Places.</span></label>
-        <label class="tier"><input type="radio" name="tier" value="featured"><span><b>Featured slot</b><br>Top row, walkthrough video, Page 1 showcase (limited slots).</span></label>
-        <p class="dim">Payment isn't connected. Featured requests stay unpaid until you connect a processor (e.g. Stripe) on your server.</p>
+        <label>Menu link (optional, skip it if you don't have one)<input id="menu" inputmode="url" maxlength="300"></label>
         <p class="err" id="ferr" hidden></p>
         <p><button class="btn gold" type="submit">Submit for review</button></p>
       </form>
@@ -117,7 +113,7 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
     const pend = ld("qch:pending", []);
     const mine = pend.filter((s) => s.owner === owner.email);
     $("mine").innerHTML = mine.length
-      ? mine.map((s) => `<div class="item"><span><b>${esc(s.place.name)}</b> <span class="dim">${esc(s.place.city)}${s.wantsFeatured ? " · Featured requested" : ""}</span></span><span class="st ${esc(s.status)}">${esc(s.status)}</span></div>`).join("")
+      ? mine.map((s) => `<div class="item"><span><b>${esc(s.place.name)}</b> <span class="dim">${esc(s.place.city)}${s.featureRequested ? " · Feature requested" : ""}</span></span><span><span class="st ${esc(s.status)}">${esc(s.status)}</span>${s.status === "approved" && !s.featureRequested ? ` <button class="btn" data-req="${esc(s.place.id)}">Request $50 weekend feature</button>` : ""}</span></div>`).join("")
       : '<p class="dim">Nothing submitted yet.</p>';
     const q = pend.filter((s) => s.status === "pending");
     $("queue").innerHTML = q.length
@@ -125,6 +121,9 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
           <span>${s.wantsFeatured ? `<label style="display:inline;margin:0 8px 0 0"><input type="checkbox" data-f="${esc(s.place.id)}" style="width:auto"> Mark featured (paid)</label>` : ""}
           <button class="btn gold" data-ok="${esc(s.place.id)}">Approve</button> <button class="btn" data-no="${esc(s.place.id)}">Reject</button></span></div>`).join("")
       : '<p class="dim">Queue is empty.</p>';
+    const apr = ld("qch:approved", []);
+    const fr = pend.filter((s) => s.status === "approved" && s.featureRequested).map((s) => apr.find((a) => a.id === s.place.id)).filter(Boolean);
+    $("queue").innerHTML += fr.map((p) => `<div class="item"><span><b>${esc(p.name)}</b><br><span class="dim">$50 weekend feature requested</span></span><button class="btn ${p.isFeatured ? "" : "gold"}" data-feat="${esc(p.id)}">${p.isFeatured ? "End feature" : "Make featured"}</button></div>`).join("");
   }
 
   $("go").addEventListener("click", () => {
@@ -225,7 +224,7 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
       links: { website: httpsUrl(v("web")), instagram: httpsUrl(v("ig")), facebook: "", menu: httpsUrl(v("menu")) },
       reviews: [],
     };
-    const wantsFeatured = document.querySelector('input[name="tier"]:checked').value === "featured";
+    const wantsFeatured = false; // featured is a separate paid request after approval
     const pend = ld("qch:pending", []);
     pend.push({ place, owner: owner.email, wantsFeatured, status: "pending", ts: Date.now() });
     if (!sv("qch:pending", pend)) return err("ferr", "Couldn't save (browser storage unavailable).");
@@ -235,6 +234,12 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
   });
 
   $("queue").addEventListener("click", (e) => {
+    const ft = e.target.dataset.feat;
+    if (ft) {
+      const apr = ld("qch:approved", []), a = apr.find((x) => x.id === ft);
+      if (a) { a.isFeatured = !a.isFeatured; sv("qch:approved", apr); toast(a.isFeatured ? "Now featured." : "Feature ended."); render(); }
+      return;
+    }
     const ok = e.target.dataset.ok, no = e.target.dataset.no;
     if (!ok && !no) return;
     const pend = ld("qch:pending", []);
@@ -251,6 +256,13 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
     sv("qch:pending", pend);
     toast(ok ? "Approved and published on this browser." : "Rejected.");
     render();
+  });
+
+  $("mine").addEventListener("click", (e) => {
+    const id = e.target.dataset.req;
+    if (!id) return;
+    const pend = ld("qch:pending", []), s = pend.find((x) => x.place.id === id);
+    if (s) { s.featureRequested = true; sv("qch:pending", pend); toast("Request sent. We'll follow up about the $50 weekend feature."); render(); }
   });
 
   render();
