@@ -56,631 +56,166 @@
       }
     }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-    }
-
-    .qc3 *, .qc3 *::before, .qc3 *::after {
-      box-sizing: border-box;
-    }
-
-    .qc3 button {
-      font: inherit;
-      color: inherit;
-      cursor: pointer;
-    }
-
-    .qc3 :focus-visible {
-      outline: 2px solid var(--gold);
-      outline-offset: 2px;
-    }
+    html, body { margin: 0; padding: 0; }
+    .qc3 *, .qc3 *::before, .qc3 *::after { box-sizing: border-box; }
+    .qc3 button { font: inherit; color: inherit; cursor: pointer; }
+    .qc3 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
     /* Header Bar */
     .bar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 10px 14px;
       background: var(--topbg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--line);
     }
-
-    .brand {
-      font-weight: 800;
-      color: var(--goldtext);
-      display: none;
-      letter-spacing: -0.02em;
-    }
+    .brand { font-weight: 800; color: var(--goldtext); display: none; letter-spacing: -0.02em; }
 
     .btn {
-      display: inline-block;
-      text-decoration: none;
-      text-align: center;
-      background: var(--panel2);
-      border: 1px solid var(--btnline);
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 13px;
-      transition: border-color 0.2s, transform 0.2s;
+      display: inline-block; text-decoration: none; text-align: center;
+      background: var(--panel2); border: 1px solid var(--btnline); border-radius: 999px;
+      padding: 8px 14px; font-size: 13px; transition: border-color 0.2s, transform 0.2s;
     }
+    .btn:hover { border-color: var(--gold); transform: translateY(-1px); }
+    .btn.gold { background: var(--gold); border-color: var(--gold); color: #0a0a0c; font-weight: 700; }
+    .btn.ghost { background: none; }
+    .btn.block { display: block; margin-top: 12px; }
 
-    .btn:hover {
-      border-color: var(--gold);
-      transform: translateY(-1px);
-    }
-
-    .btn.gold {
-      background: var(--gold);
-      border-color: var(--gold);
-      color: #0a0a0c;
-      font-weight: 700;
-    }
-
-    .btn.ghost {
-      background: none;
-    }
-
-    .btn.block {
-      display: block;
-      margin-top: 12px;
-    }
-
-    .wrap {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 14px 16px 0;
-    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 14px 16px 0; }
 
     /* Context Chips */
-    .context {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
+    .context { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .chip { font-size: 12px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--dim); }
+    .chip strong { color: var(--text); }
+    .chip.gold { background: var(--gold); border-color: var(--gold); color: #0a0a0c; font-weight: 700; }
 
-    .chip {
-      font-size: 12px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: var(--panel);
-      color: var(--dim);
-    }
-
-    .chip strong {
-      color: var(--text);
-    }
-
-    .chip.gold {
-      background: var(--gold);
-      border-color: var(--gold);
-      color: #0a0a0c;
-      font-weight: 700;
-    }
-
-    /* Hero Media */
-    .hero {
-      position: relative;
-      border-radius: 20px;
-      overflow: hidden;
-      background: var(--panel2);
-      aspect-ratio: 16 / 10;
-    }
-
-    .hero-media {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .video-ph {
-      display: grid;
-      place-items: center;
-      text-align: center;
-      padding: 20px;
-      color: var(--dim);
-      font-size: 14px;
-      height: 100%;
-    }
-
+    /* Hero: swipeable photos */
+    .hero { position: relative; border-radius: 20px; overflow: hidden; background: var(--panel2); aspect-ratio: 16 / 10; }
+    .hero-track { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+    .hero-track::-webkit-scrollbar { display: none; }
+    .slide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+    .slide img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; }
+    .hero-media { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .video-ph { display: grid; place-items: center; text-align: center; padding: 20px; color: var(--dim); font-size: 14px; height: 100%; }
+    .hnav { position: absolute; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(0,0,0,.5); color: #fff; font-size: 22px; line-height: 1; display: none; place-items: center; }
+    .hnav.prev { left: 10px; }
+    .hnav.next { right: 10px; }
+    @media (hover: hover) and (pointer: fine) { .hnav { display: grid; } }
+    .dots { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px 8px; border-radius: 999px; background: rgba(0,0,0,.35); }
+    .dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.5); display: block; }
+    .dots i.on { background: #fff; }
     .play {
-      position: absolute;
-      left: 14px;
-      bottom: 14px;
-      background: var(--gold);
-      color: #0a0a0c;
-      border: 0;
-      border-radius: 999px;
-      padding: 10px 18px;
-      font-weight: 800;
-      font-size: 14px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
-      transition: transform 0.2s;
+      position: absolute; left: 14px; bottom: 14px; background: var(--gold); color: #0a0a0c; border: 0;
+      border-radius: 999px; padding: 10px 18px; font-weight: 800; font-size: 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); transition: transform 0.2s;
     }
+    .play:hover { transform: scale(1.04); }
 
-    .play:hover {
-      transform: scale(1.04);
-    }
-
-    .thumbs {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-    }
-
-    .thumb {
-      flex: 0 0 72px;
-      height: 52px;
-      padding: 0;
-      border: 2px solid transparent;
-      border-radius: 10px;
-      overflow: hidden;
-      background: none;
-      opacity: 0.7;
-      transition: opacity 0.2s, border-color 0.2s;
-    }
-
-    .thumb.on {
-      border-color: var(--gold);
-      opacity: 1;
-    }
-
-    .thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .thumbs { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .thumb { flex: 0 0 72px; height: 52px; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: none; opacity: 0.7; transition: opacity 0.2s, border-color 0.2s; }
+    .thumb.on { border-color: var(--gold); opacity: 1; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     /* Title Section */
-    .title {
-      margin: 18px 0 6px;
-    }
-
-    .title h1 {
-      margin: 0;
-      font-size: clamp(26px, 6vw, 38px);
-      font-weight: 800;
-      line-height: 1.1;
-    }
-
-    .sub {
-      margin-top: 6px;
-      color: var(--dim);
-      font-size: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .dim {
-      color: var(--dim);
-    }
-
-    .small {
-      font-size: 13px;
-    }
-
-    .stars {
-      letter-spacing: 1px;
-      white-space: nowrap;
-    }
-
-    .s {
-      color: var(--line);
-    }
-
-    .s.on {
-      color: var(--gold);
-    }
-
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
-
-    .tag {
-      font-size: 12px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background: var(--panel2);
-    }
-
-    .tag.gold {
-      border-color: var(--gold);
-      color: var(--goldtext);
-      font-weight: 700;
-    }
+    .title { margin: 18px 0 6px; }
+    .title h1 { margin: 0; font-size: clamp(26px, 6vw, 38px); font-weight: 800; line-height: 1.1; }
+    .sub { margin-top: 6px; color: var(--dim); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .dim { color: var(--dim); }
+    .small { font-size: 13px; }
+    .stars { letter-spacing: 1px; white-space: nowrap; }
+    .s { color: var(--line); }
+    .s.on { color: var(--gold); }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .tag { font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); }
+    .tag.gold { border-color: var(--gold); color: var(--goldtext); font-weight: 700; }
 
     /* Action Buttons */
-    .actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin: 16px 0;
-    }
-
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
     .act {
-      display: block;
-      text-align: center;
-      text-decoration: none;
-      padding: 12px 8px;
-      border-radius: 14px;
-      border: 1px solid var(--btnline);
-      background: var(--panel);
-      font-size: 14px;
-      font-weight: 600;
+      display: block; text-align: center; text-decoration: none; padding: 12px 8px; border-radius: 14px;
+      border: 1px solid var(--btnline); background: var(--panel); font-size: 14px; font-weight: 600;
       transition: transform 0.2s, border-color 0.2s, background-color 0.2s;
     }
-
-    .act:hover {
-      transform: translateY(-2px);
-      border-color: var(--gold);
-    }
-
-    .act.on {
-      border-color: var(--gold);
-      color: var(--goldtext);
-    }
-
-    .act.been {
-      background: var(--beenbg);
-      border-color: var(--beenline);
-      color: var(--beentext);
-    }
+    .act:hover { transform: translateY(-2px); border-color: var(--gold); }
+    .act.on { border-color: var(--gold); color: var(--goldtext); }
+    .act.been { background: var(--beenbg); border-color: var(--beenline); color: var(--beentext); }
 
     /* Columns & Cards */
-    .cols {
-      display: grid;
-      gap: 14px;
-    }
-
-    .main-col, .side-col {
-      display: grid;
-      gap: 14px;
-      align-content: start;
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 16px;
-    }
-
+    .cols { display: grid; gap: 14px; }
+    .main-col, .side-col { display: grid; gap: 14px; align-content: start; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
     .qc3 [hidden] { display: none !important; }
-
-    .card[hidden] {
-      display: none;
-    }
-
-    .card h2 {
-      margin: 0 0 10px;
-      font-size: 18px;
-    }
-
-    .card h3 {
-      margin: 18px 0 8px;
-      font-size: 14px;
-    }
-
-    .body {
-      margin: 0;
-      line-height: 1.6;
-      font-size: 15px;
-    }
-
-    .pills, .list, .intent {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-
-    .pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .pills li {
-      padding: 7px 12px;
-      border-radius: 999px;
-      background: var(--panel2);
-      font-size: 13px;
-    }
-
-    .list li {
-      padding: 9px 0;
-      border-bottom: 1px solid var(--line);
-      font-size: 14px;
-    }
-
-    .list li:last-child {
-      border: 0;
-    }
+    .card h2 { margin: 0 0 10px; font-size: 18px; }
+    .card h3 { margin: 18px 0 8px; font-size: 14px; }
+    .body { margin: 0; line-height: 1.6; font-size: 15px; }
+    .pills, .list, .intent { list-style: none; margin: 0; padding: 0; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pills li { padding: 7px 12px; border-radius: 999px; background: var(--panel2); font-size: 13px; }
+    .list li { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .list li:last-child { border: 0; }
 
     /* Hours */
-    .hours {
-      margin: 0;
-    }
-
-    .hours div {
-      display: flex;
-      justify-content: space-between;
-      padding: 6px 0;
-      font-size: 14px;
-      color: var(--dim);
-    }
-
-    .hours dt, .hours dd {
-      margin: 0;
-    }
-
-    .hours .today {
-      color: var(--text);
-      font-weight: 700;
-    }
-
-    .links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .hours { margin: 0; }
+    .hours div { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; color: var(--dim); }
+    .hours dt, .hours dd { margin: 0; }
+    .hours .today { color: var(--text); font-weight: 700; }
+    .links { display: flex; flex-wrap: wrap; gap: 8px; }
 
     /* Reviews */
-    .rev-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .rev-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .avg { display: flex; align-items: center; gap: 8px; }
+    .avg strong { font-size: 24px; }
+    .review { padding: 14px 0; border-top: 1px solid var(--line); }
+    .review a, .card a.inline { color: var(--goldtext); font-weight: 600; }
+    .rev-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 14px; }
+    .review .tag { display: inline-block; margin-top: 8px; }
 
-    .avg {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .avg strong {
-      font-size: 24px;
-    }
-
-    .review {
-      padding: 14px 0;
-      border-top: 1px solid var(--line);
-    }
-
-    .rev-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-      font-size: 14px;
-    }
-
-    .review .tag {
-      display: inline-block;
-      margin-top: 8px;
-    }
+    /* Menu viewer (stays inside the site; back button returns to this page) */
+    .menuview { position: fixed; inset: 0; z-index: 70; background: var(--bg); display: flex; flex-direction: column; }
+    .mv-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px; border-bottom: 1px solid var(--line); background: var(--topbg); }
+    .menuview iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+    .mv-note { margin: 0; padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px)); text-align: center; border-top: 1px solid var(--line); }
 
     /* Owner / Founder Report */
-    .owner {
-      margin-top: 14px;
-      border-color: var(--gold);
-    }
-
-    .stat-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    .stat-grid div {
-      background: var(--panel2);
-      border-radius: 12px;
-      padding: 10px 12px;
-    }
-
-    .stat-grid span {
-      display: block;
-      font-size: 12px;
-      color: var(--dim);
-    }
-
-    .stat-grid strong {
-      font-size: 17px;
-    }
-
-    .src {
-      display: grid;
-      grid-template-columns: 110px 1fr 28px;
-      gap: 8px;
-      align-items: center;
-      font-size: 13px;
-      padding: 4px 0;
-    }
-
-    .barx {
-      height: 8px;
-      border-radius: 99px;
-      background: var(--panel2);
-      overflow: hidden;
-    }
-
-    .barx i {
-      display: block;
-      height: 100%;
-      background: linear-gradient(90deg, var(--gold), #f97316);
-      transition: width 0.4s ease;
-    }
-
-    .intent {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-      font-size: 14px;
-    }
-
-    .pitch {
-      margin: 0;
-      padding: 12px;
-      border-radius: 12px;
-      background: var(--panel2);
-      border-left: 3px solid var(--gold);
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .owner-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 14px 0 10px;
-    }
-
-    code {
-      background: var(--panel2);
-      padding: 1px 6px;
-      border-radius: 6px;
-      font-size: 12px;
-    }
-
-    /* Modal */
-    .scrim {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: var(--scrim);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .scrim[hidden] {
-      display: none;
-    }
-
-    .modal {
-      width: 100%;
-      max-width: 360px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: var(--shadow);
-    }
-
-    .modal h3 {
-      margin: 0 0 6px;
-      font-size: 18px;
-    }
-
-    .modal input {
-      width: 100%;
-      padding: 11px 12px;
-      margin: 12px 0 14px;
-      border-radius: 10px;
-      border: 1px solid var(--btnline);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 16px;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
+    .owner { margin-top: 14px; border-color: var(--gold); }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .stat-grid div { background: var(--panel2); border-radius: 12px; padding: 10px 12px; }
+    .stat-grid span { display: block; font-size: 12px; color: var(--dim); }
+    .stat-grid strong { font-size: 17px; }
+    .src { display: grid; grid-template-columns: 110px 1fr 28px; gap: 8px; align-items: center; font-size: 13px; padding: 4px 0; }
+    .barx { height: 8px; border-radius: 99px; background: var(--panel2); overflow: hidden; }
+    .barx i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), #f97316); transition: width 0.4s ease; }
+    .intent { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 14px; }
+    .pitch { margin: 0; padding: 12px; border-radius: 12px; background: var(--panel2); border-left: 3px solid var(--gold); font-size: 14px; line-height: 1.6; }
+    .owner-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 10px; }
+    code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; font-size: 12px; }
 
     /* Toast */
     .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 22px;
-      transform: translateX(-50%);
-      z-index: 60;
-      background: var(--gold);
-      color: #0a0a0c;
-      font-weight: 700;
-      font-size: 13px;
-      padding: 10px 18px;
-      border-radius: 999px;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
-      animation: pop 0.3s ease;
-      pointer-events: none;
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 80;
+      background: var(--gold); color: #0a0a0c; font-weight: 700; font-size: 13px;
+      padding: 10px 18px; border-radius: 999px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      animation: pop 0.3s ease; pointer-events: none;
     }
-
-    .toast[hidden] {
-      display: none;
-    }
-
-    @keyframes pop {
-      from {
-        opacity: 0;
-        transform: translate(-50%, 8px);
-      }
-      to {
-        opacity: 1;
-        transform: translate(-50%, 0);
-      }
-    }
+    .toast[hidden] { display: none; }
+    @keyframes pop { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
     /* Responsive Breakpoints */
     @media (min-width: 700px) {
-      .brand {
-        display: block;
-      }
-      .actions {
-        grid-template-columns: repeat(4, 1fr);
-      }
-      .stat-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
-      .hero {
-        aspect-ratio: 16 / 8;
-      }
+      .brand { display: block; }
+      .actions { grid-template-columns: repeat(4, 1fr); }
+      .stat-grid { grid-template-columns: repeat(3, 1fr); }
+      .hero { aspect-ratio: 16 / 8; }
     }
-
     @media (min-width: 900px) {
-      .cols {
-        grid-template-columns: 1.7fr 1fr;
-      }
-      .side-col {
-        position: sticky;
-        top: 76px;
-      }
-      .wrap {
-        padding: 22px 24px 0;
-      }
-      .bar {
-        padding: 12px 24px;
-      }
+      .cols { grid-template-columns: 1.7fr 1fr; }
+      .side-col { position: sticky; top: 76px; }
+      .wrap { padding: 22px 24px 0; }
+      .bar { padding: 12px 24px; }
     }
-
     @media (prefers-reduced-motion: reduce) {
-      .qc3 * {
-        transition: none !important;
-        animation: none !important;
-      }
+      .qc3 * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
     }
   </style>
 </head>
@@ -700,10 +235,8 @@
         <span class="chip gold" id="ctx-status">★ Featured</span>
       </div>
 
-      <!-- Hero Media & Walkthrough Video Player -->
-      <section class="hero" id="hero-container">
-        <img class="hero-media" id="hero-img" src="" alt="" />
-      </section>
+      <!-- Hero Media: swipe through photos, or play the walkthrough -->
+      <section class="hero" id="hero-container"></section>
 
       <!-- Photo Gallery Thumbnails -->
       <div class="thumbs" id="gallery-thumbs"></div>
@@ -726,28 +259,25 @@
       <!-- Two-Column Layout -->
       <div class="cols">
         <div class="main-col">
-          <!-- About Card -->
           <section class="card" id="card-about" hidden>
             <h2>About</h2>
             <p class="body" id="place-desc"></p>
           </section>
 
-          <!-- Highlights Card -->
           <section class="card" id="card-highlights" hidden>
             <h2>Highlights</h2>
             <ul class="pills" id="place-highlights"></ul>
           </section>
 
-          <!-- Specials & Extras Card -->
           <section class="card" id="card-specials" hidden>
             <h2>Specials &amp; extras</h2>
             <ul class="list" id="place-specials"></ul>
           </section>
 
-          <!-- Reviews Card -->
+          <!-- Reviews Card (Google reviews for listings that came from Google) -->
           <section class="card" id="reviews">
             <div class="rev-head">
-              <h2>Reviews</h2>
+              <h2 id="rev-title">Reviews</h2>
               <div class="avg" id="reviews-avg" hidden></div>
             </div>
             <div id="reviews-list"></div>
@@ -802,17 +332,15 @@
       </section>
     </main>
 
-    <!-- Sign-In Modal -->
-    <div class="scrim" id="auth-scrim" hidden>
-      <div class="modal" role="dialog" aria-modal="true" aria-label="Sign in" id="auth-modal">
-        <h3>Sign in to save spots</h3>
-        <p class="dim small">Sign in to use your Wishlist and Places You’ve Been. Browsing stays free.</p>
-        <input type="text" id="auth-input" placeholder="Name or email" />
-        <div class="modal-actions">
-          <button type="button" class="btn" id="btn-auth-cancel">Cancel</button>
-          <button type="button" class="btn gold" id="btn-auth-submit">Continue</button>
-        </div>
+    <!-- Menu viewer -->
+    <div class="menuview" id="menuview" hidden>
+      <div class="mv-bar">
+        <button type="button" class="btn" id="mv-back">← Back</button>
+        <strong>Menu</strong>
+        <a class="btn" id="mv-open" href="#" target="_blank" rel="noopener noreferrer">Open in browser ↗</a>
       </div>
+      <iframe id="mv-frame" title="Menu" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" referrerpolicy="no-referrer"></iframe>
+      <p class="mv-note dim small">Menu not showing? Some sites don’t allow it. Tap “Open in browser”.</p>
     </div>
 
     <!-- Toast Notification -->
@@ -833,6 +361,7 @@
       const DEDUPE_MS = 5000; // ignore repeat taps of the same action inside this window
       const MILESTONE = 10;   // fire onViewMilestoneReport every N views
       const INTENT = ["walkthrough_play", "wishlist_save", "been_mark", "directions_click", "link_click", "share"];
+      const GKEY = (window.QCH_CONFIG || {}).GOOGLE_PLACES_KEY || "";
 
       /* ---------- Load the clicked business from the URL ---------- */
       const params = new URLSearchParams(location.search);
@@ -847,6 +376,7 @@
       // Stored image URLs have no size; add one for this page.
       const sized = (u, w, q) => (/unsplash\.com/.test(u) ? `${u}?auto=format&fit=crop&w=${w}&q=${q}` : u);
       const heroUrl = sized(PLACE.image, 1200, 75);
+      const photoList = [...new Set([PLACE.image, ...(PLACE.gallery || [])].filter(Boolean))];
 
       document.title = `${PLACE.name} | QCHotspots`;
 
@@ -863,24 +393,21 @@
 
       /* ---------- Application State ---------- */
       const state = {
-        place: {
-          ...PLACE,
-          image: heroUrl,
-          gallery: (PLACE.gallery || []).map((u) => sized(u, 500, 70)),
-        },
+        place: { ...PLACE, image: heroUrl },
         trafficSource: SOURCE,
         user: ld('qch:user', null),
         wished: ld('qch:wish', []).includes(PLACE.id),
         been: ld('qch:been', []).includes(PLACE.id),
         playing: false,
-        heroImg: heroUrl,
+        idx: 0,
+        google: PLACE.googlePlaceId && GKEY ? undefined : false, // undefined = loading, false = none/failed
         events: [],
         frozenReport: null,
-        pendingAction: null,
         toastTimer: 0,
       };
 
       /* ---------- Helpers ---------- */
+      const $ = (id) => document.getElementById(id);
       const escapeHtml = (str) => {
         const div = document.createElement("div");
         div.textContent = str ?? "";
@@ -1022,13 +549,7 @@
         if (now - (lastSeen.get(key) || 0) < DEDUPE_MS) return false;
         lastSeen.set(key, now);
 
-        const ev = {
-          type,
-          detail,
-          source: state.trafficSource,
-          placeId: state.place.id,
-          ts: now,
-        };
+        const ev = { type, detail, source: state.trafficSource, placeId: state.place.id, ts: now };
         state.events = [...state.events, ev];
         saveEvents(state.place.id, state.events);
         if (window.QCH_TRACK) window.QCH_TRACK(type, state.place.id);
@@ -1051,180 +572,188 @@
         renderReport();
       }
 
-      /* ---------- UI Feedback (Toast & Auth Modal) ---------- */
+      /* ---------- UI Feedback ---------- */
       function say(msg) {
-        const el = document.getElementById("toast");
+        const el = $("toast");
         el.textContent = msg;
         el.hidden = false;
         clearTimeout(state.toastTimer);
-        state.toastTimer = setTimeout(() => {
-          el.hidden = true;
-        }, 2200);
+        state.toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
       }
 
-      function openAuth(fn) {
+      // Saving spots needs a real account. If signed out, go sign in on the directory, then come right back.
+      function requireSignIn(fn) {
         if (state.user) return fn();
-        state.pendingAction = fn;
-        const scrim = document.getElementById("auth-scrim");
-        const input = document.getElementById("auth-input");
-        scrim.hidden = false;
-        input.value = "";
-        setTimeout(() => input.focus(), 10);
-      }
-
-      function closeAuth() {
-        document.getElementById("auth-scrim").hidden = true;
-        state.pendingAction = null;
-      }
-
-      function submitAuth() {
-        const input = document.getElementById("auth-input");
-        const name = input.value.trim() || "QC Local";
-        state.user = { name };
-        sv('qch:user', state.user);
-        document.getElementById("auth-scrim").hidden = true;
-        const fn = state.pendingAction;
-        state.pendingAction = null;
-        if (fn) fn();
+        const next = (location.pathname.split("/").pop() || "business.html") + location.search;
+        location.href = "directory.html?signin=1&next=" + encodeURIComponent(next);
       }
 
       /* ---------- Render Functions ---------- */
       function renderContext() {
         const featured = state.place.isFeatured === true;
-        document.getElementById("ctx-source").textContent = state.trafficSource;
-
-        const statusChip = document.getElementById("ctx-status");
+        $("ctx-source").textContent = state.trafficSource;
+        const statusChip = $("ctx-status");
         statusChip.textContent = featured ? "★ Featured" : "Non-featured listing";
         statusChip.className = `chip ${featured ? "gold" : ""}`;
       }
 
-      function renderHeroAndGallery() {
+      /* Hero: swipe left/right through photos (scroll-snap), arrows on desktop, dots, thumbnails */
+      function syncIdx() {
+        document.querySelectorAll("#hero-dots i").forEach((d, i) => d.classList.toggle("on", i === state.idx));
+        document.querySelectorAll("#gallery-thumbs .thumb").forEach((t, i) => t.classList.toggle("on", i === state.idx && !state.playing));
+      }
+
+      function goTo(i) {
+        const track = $("hero-track");
+        if (!track) return;
+        state.idx = Math.max(0, Math.min(photoList.length - 1, i));
+        track.scrollTo({ left: state.idx * track.clientWidth, behavior: "smooth" });
+        syncIdx();
+      }
+
+      function renderHero() {
         const place = state.place;
         const canWalkthrough = place.isFeatured === true && place.hasWalkthroughVideo === true;
-        const heroContainer = document.getElementById("hero-container");
+        const box = $("hero-container");
 
         if (state.playing && canWalkthrough) {
-          const validVid = place.walkthroughVideoUrl ? safeUrl(place.walkthroughVideoUrl) : "";
-          if (validVid) {
-            heroContainer.innerHTML = `<video class="hero-media" src="${escapeHtml(validVid)}" poster="${escapeHtml(state.heroImg)}" controls autoplay playsInline></video>`;
-          } else {
-            heroContainer.innerHTML = `<div class="hero-media video-ph"><div>Walkthrough video goes here. Add <code>walkthroughVideoUrl</code> to this place in places.js.</div></div>`;
-          }
+          const vid = place.walkthroughVideoUrl ? safeUrl(place.walkthroughVideoUrl) : "";
+          box.innerHTML =
+            (vid
+              ? `<video class="hero-media" src="${escapeHtml(vid)}" poster="${escapeHtml(heroUrl)}" controls autoplay playsinline></video>`
+              : `<div class="hero-media video-ph"><div>Walkthrough video goes here. Add <code>walkthroughVideoUrl</code> to this place in places.js.</div></div>`) +
+            `<button type="button" class="play" id="btn-close-video">✕ Close video</button>`;
+          $("btn-close-video").addEventListener("click", () => { state.playing = false; renderHero(); });
         } else {
-          heroContainer.innerHTML = `
-            <img class="hero-media" src="${escapeHtml(state.heroImg)}" alt="${escapeHtml(place.name)}" />
-            ${canWalkthrough ? `<button type="button" class="play" id="btn-play-walkthrough">▶ Watch walkthrough</button>` : ""}
-          `;
-          const playBtn = document.getElementById("btn-play-walkthrough");
+          const multi = photoList.length > 1;
+          box.innerHTML =
+            `<div class="hero-track" id="hero-track">` +
+            photoList
+              .map((u, i) => `<div class="slide"><img src="${escapeHtml(sized(u, 1200, 75))}" alt="${escapeHtml(place.name)}${multi ? " photo " + (i + 1) : ""}" draggable="false"${i ? ' loading="lazy"' : ""} /></div>`)
+              .join("") +
+            `</div>` +
+            (multi
+              ? `<button type="button" class="hnav prev" id="hero-prev" aria-label="Previous photo">‹</button>
+                 <button type="button" class="hnav next" id="hero-next" aria-label="Next photo">›</button>
+                 <div class="dots" id="hero-dots" aria-hidden="true">${photoList.map(() => "<i></i>").join("")}</div>`
+              : "") +
+            (canWalkthrough ? `<button type="button" class="play" id="btn-play-walkthrough">▶ Watch walkthrough</button>` : "");
+
+          const track = $("hero-track");
+          track.scrollLeft = state.idx * track.clientWidth;
+          if (multi) {
+            let raf = 0;
+            track.addEventListener("scroll", () => {
+              cancelAnimationFrame(raf);
+              raf = requestAnimationFrame(() => {
+                const i = Math.round(track.scrollLeft / track.clientWidth);
+                if (i !== state.idx) { state.idx = i; syncIdx(); }
+              });
+            }, { passive: true });
+            $("hero-prev").addEventListener("click", () => goTo(state.idx - 1));
+            $("hero-next").addEventListener("click", () => goTo(state.idx + 1));
+          }
+          const playBtn = $("btn-play-walkthrough");
           if (playBtn) {
             playBtn.addEventListener("click", () => {
               if (!(state.place.isFeatured === true && state.place.hasWalkthroughVideo === true)) return;
               state.playing = true;
-              track("walkthrough_play");
-              renderHeroAndGallery();
+              track_("walkthrough_play");
+              renderHero();
             });
           }
         }
 
-        // Deduplicated photo thumbnails
-        const thumbsEl = document.getElementById("gallery-thumbs");
-        const uniquePhotos = [...new Set([place.image, ...(place.gallery || [])].filter(Boolean))];
-        if (uniquePhotos.length > 1) {
+        // Thumbnails (tap to jump)
+        const thumbsEl = $("gallery-thumbs");
+        if (photoList.length > 1) {
           thumbsEl.hidden = false;
-          thumbsEl.innerHTML = uniquePhotos
-            .map((src) => {
-              const isOn = src === state.heroImg && !state.playing;
-              return `
-                <button type="button" class="thumb ${isOn ? "on" : ""}" data-src="${escapeHtml(src)}" aria-label="Show photo">
-                  <img src="${escapeHtml(src)}" alt="" loading="lazy" />
-                </button>
-              `;
-            })
+          thumbsEl.innerHTML = photoList
+            .map((src, i) => `<button type="button" class="thumb" data-i="${i}" aria-label="Show photo ${i + 1}"><img src="${escapeHtml(sized(src, 200, 60))}" alt="" loading="lazy" /></button>`)
             .join("");
-
           thumbsEl.querySelectorAll(".thumb").forEach((btn) => {
             btn.addEventListener("click", () => {
-              state.playing = false;
-              state.heroImg = btn.getAttribute("data-src");
-              renderHeroAndGallery();
+              const i = +btn.dataset.i;
+              if (state.playing) { state.playing = false; state.idx = i; renderHero(); }
+              else goTo(i);
             });
           });
         } else {
           thumbsEl.hidden = true;
           thumbsEl.innerHTML = "";
         }
+        syncIdx();
+      }
+      const track_ = (t, d) => track(t, d);
+
+      /* Rating shown under the name: Google's if available, else the listing's own reviews */
+      function ratingInfo() {
+        const g = state.google;
+        if (g && g.rating) return { avg: g.rating, n: g.count, label: "on Google" };
+        const reviews = PLACE.reviews || [];
+        if (reviews.length) return { avg: reviews.reduce((s, r) => s + r.rating, 0) / reviews.length, n: reviews.length, label: "" };
+        return null;
       }
 
-      function renderDetails() {
+      function renderSub() {
         const place = state.place;
-        const reviews = place.reviews || [];
-        const avg = reviews.length
-          ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length
-          : place.rating || 0;
-
-        // Title & Subtitle
-        document.getElementById("place-name").textContent = place.name;
         const locPart = `${place.neighborhood ? `${place.neighborhood}, ` : ""}${place.city}`;
-        const ratingPart =
-          avg > 0
-            ? ` · ${renderStars(avg, 14)} <span class="dim">${avg.toFixed(1)} (${reviews.length})</span>`
-            : "";
-        document.getElementById("place-sub").innerHTML = `${escapeHtml(locPart)}${ratingPart}`;
+        const r = ratingInfo();
+        const ratingPart = r
+          ? ` · ${renderStars(r.avg, 14)} <span class="dim">${r.avg.toFixed(1)} (${r.n}${r.label ? " " + r.label : ""})</span>`
+          : state.google === undefined ? "" : ` · <span class="dim">No reviews yet</span>`;
+        $("place-sub").innerHTML = `${escapeHtml(locPart)}${ratingPart}`;
+      }
 
-        // Category & Vibes
-        const vibes = [place.vibe, ...(place.vibes || [])].filter(Boolean);
-        document.getElementById("place-tags").innerHTML =
-          `<span class="tag gold">${escapeHtml(place.category)}</span>` +
-          vibes.map((v) => `<span class="tag">${escapeHtml(v)}</span>`).join("");
+      function renderReviews() {
+        const avgEl = $("reviews-avg"), listEl = $("reviews-list"), titleEl = $("rev-title");
+        const g = state.google;
 
-        // Directions URL
-        const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-          place.address || `${place.name}, ${place.city}, IA/IL`
-        )}`;
-        document.getElementById("act-directions").href = directionsUrl;
-        document.getElementById("side-directions").href = directionsUrl;
-        document.getElementById("side-address").textContent = place.address || `${place.city}, IA/IL`;
-
-        // About
-        const aboutCard = document.getElementById("card-about");
-        if (place.description) {
-          aboutCard.hidden = false;
-          document.getElementById("place-desc").textContent = place.description;
-        } else {
-          aboutCard.hidden = true;
+        if (PLACE.googlePlaceId && GKEY && g !== false) {
+          titleEl.textContent = "Google reviews";
+          if (g === undefined) {
+            avgEl.hidden = true;
+            listEl.innerHTML = `<p class="dim">Loading Google reviews…</p>`;
+            return;
+          }
+          const gUrl = safeUrl(g.uri);
+          const more = gUrl ? ` <a class="inline" href="${escapeHtml(gUrl)}" target="_blank" rel="noopener noreferrer">See all on Google ↗</a>` : "";
+          if (g.rating) {
+            avgEl.hidden = false;
+            avgEl.innerHTML = `<strong>${g.rating.toFixed(1)}</strong>${renderStars(g.rating, 16)}<span class="dim">${g.count} on Google</span>`;
+          } else {
+            avgEl.hidden = true;
+          }
+          listEl.innerHTML =
+            (g.reviews.length
+              ? g.reviews.map((r) => {
+                  const a = r.authorAttribution || {};
+                  const aUrl = safeUrl(a.uri);
+                  const name = escapeHtml(a.displayName || "Google user");
+                  return `
+                  <article class="review">
+                    <div class="rev-top">
+                      <strong>${aUrl ? `<a href="${escapeHtml(aUrl)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name}</strong>
+                      ${renderStars(r.rating || 0, 13)}
+                      <span class="dim">${escapeHtml(r.relativePublishTimeDescription || "")}</span>
+                    </div>
+                    <p class="body">${escapeHtml((r.text && r.text.text) || (r.originalText && r.originalText.text) || "")}</p>
+                  </article>`;
+                }).join("")
+              : `<p class="dim">No written reviews on Google yet.</p>`) +
+            `<p class="dim small">Reviews from Google.${more}</p>`;
+          return;
         }
 
-        // Highlights
-        const hlCard = document.getElementById("card-highlights");
-        if (place.highlights?.length) {
-          hlCard.hidden = false;
-          document.getElementById("place-highlights").innerHTML = place.highlights
-            .map((h) => `<li>${escapeHtml(h)}</li>`)
-            .join("");
-        } else {
-          hlCard.hidden = true;
-        }
-
-        // Specials
-        const spCard = document.getElementById("card-specials");
-        if (place.specials?.length) {
-          spCard.hidden = false;
-          document.getElementById("place-specials").innerHTML = place.specials
-            .map((s) => `<li>${escapeHtml(s)}</li>`)
-            .join("");
-        } else {
-          spCard.hidden = true;
-        }
-
-        // Reviews
-        const revAvgEl = document.getElementById("reviews-avg");
-        const revListEl = document.getElementById("reviews-list");
-        if (reviews.length > 0) {
-          revAvgEl.hidden = false;
-          revAvgEl.innerHTML = `<strong>${avg.toFixed(1)}</strong>${renderStars(avg, 16)}<span class="dim">${reviews.length} reviews</span>`;
-          revListEl.innerHTML = reviews
-            .map(
-              (r) => `
+        // Listings entered by hand (or Google not available): own reviews, otherwise "No reviews yet"
+        titleEl.textContent = "Reviews";
+        const reviews = PLACE.reviews || [];
+        if (reviews.length) {
+          const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
+          avgEl.hidden = false;
+          avgEl.innerHTML = `<strong>${avg.toFixed(1)}</strong>${renderStars(avg, 16)}<span class="dim">${reviews.length} reviews</span>`;
+          listEl.innerHTML = reviews
+            .map((r) => `
               <article class="review">
                 <div class="rev-top">
                   <strong>${escapeHtml(r.author)}</strong>
@@ -1233,36 +762,99 @@
                 </div>
                 <p class="body">${escapeHtml(r.text)}</p>
                 ${r.vibe ? `<span class="tag">Vibe: ${escapeHtml(r.vibe)}</span>` : ""}
-              </article>
-            `
-            )
+              </article>`)
             .join("");
         } else {
-          revAvgEl.hidden = true;
-          revListEl.innerHTML = `<p class="dim">No reviews yet. Be the first after you visit.</p>`;
+          avgEl.hidden = true;
+          listEl.innerHTML = `<p class="dim">No reviews yet.</p>`;
+        }
+      }
+
+      // Live from Google every visit. Not stored on our side.
+      async function loadGoogle() {
+        if (!(PLACE.googlePlaceId && GKEY)) return;
+        try {
+          const res = await fetch("https://places.googleapis.com/v1/places/" + encodeURIComponent(PLACE.googlePlaceId), {
+            headers: { "X-Goog-Api-Key": GKEY, "X-Goog-FieldMask": "rating,userRatingCount,googleMapsUri,reviews" },
+          });
+          if (!res.ok) throw new Error("status " + res.status);
+          const d = await res.json();
+          state.google = { rating: d.rating || 0, count: d.userRatingCount || 0, uri: d.googleMapsUri || "", reviews: d.reviews || [] };
+        } catch (e) {
+          console.warn("[QCH] Google reviews unavailable:", e && e.message);
+          state.google = false;
+        }
+        renderSub();
+        renderReviews();
+      }
+
+      function renderDetails() {
+        const place = state.place;
+
+        $("place-name").textContent = place.name;
+        renderSub();
+
+        // Category & Vibes
+        const vibes = (place.vibes || []).filter(Boolean);
+        $("place-tags").innerHTML =
+          `<span class="tag gold">${escapeHtml(place.category)}</span>` +
+          vibes.map((v) => `<span class="tag">${escapeHtml(v)}</span>`).join("");
+
+        // Directions URL
+        const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+          place.address || `${place.name}, ${place.city}, IA/IL`
+        )}`;
+        $("act-directions").href = directionsUrl;
+        $("side-directions").href = directionsUrl;
+        $("side-address").textContent = place.address || `${place.city}, IA/IL`;
+
+        // About
+        const aboutCard = $("card-about");
+        if (place.description) {
+          aboutCard.hidden = false;
+          $("place-desc").textContent = place.description;
+        } else {
+          aboutCard.hidden = true;
         }
 
+        // Highlights
+        const hlCard = $("card-highlights");
+        if (place.highlights?.length) {
+          hlCard.hidden = false;
+          $("place-highlights").innerHTML = place.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join("");
+        } else {
+          hlCard.hidden = true;
+        }
+
+        // Specials
+        const spCard = $("card-specials");
+        if (place.specials?.length) {
+          spCard.hidden = false;
+          $("place-specials").innerHTML = place.specials.map((s) => `<li>${escapeHtml(s)}</li>`).join("");
+        } else {
+          spCard.hidden = true;
+        }
+
+        renderReviews();
+
         // Hours (highlighting current day in America/Chicago)
-        const hoursCard = document.getElementById("card-hours");
+        const hoursCard = $("card-hours");
         if (place.hours?.length) {
           hoursCard.hidden = false;
           const today = todayQC();
-          document.getElementById("side-hours").innerHTML = place.hours
-            .map(
-              (h) => `
+          $("side-hours").innerHTML = place.hours
+            .map((h) => `
               <div class="${h.day === today ? "today" : ""}">
                 <dt>${escapeHtml(h.day)}</dt>
                 <dd>${escapeHtml(h.hours)}</dd>
-              </div>
-            `
-            )
+              </div>`)
             .join("");
         } else {
           hoursCard.hidden = true;
         }
 
-        // External Links
-        const linksCard = document.getElementById("card-links");
+        // External Links (the menu opens inside this site)
+        const linksCard = $("card-links");
         const linkList = [
           ["Website", place.links?.website],
           ["Menu", place.links?.menu],
@@ -1274,28 +866,49 @@
 
         if (linkList.length) {
           linksCard.hidden = false;
-          const linksEl = document.getElementById("side-links");
+          const linksEl = $("side-links");
           linksEl.innerHTML = linkList
-            .map(
-              ([label, u]) =>
-                `<a class="btn" href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer" data-label="${escapeHtml(label)}">${escapeHtml(label)} ↗</a>`
+            .map(([label, u]) =>
+              label === "Menu"
+                ? `<button type="button" class="btn" data-menu="${escapeHtml(u)}">Menu</button>`
+                : `<a class="btn" href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer" data-label="${escapeHtml(label)}">${escapeHtml(label)} ↗</a>`
             )
             .join("");
           linksEl.querySelectorAll("a").forEach((a) => {
             a.addEventListener("click", () => track("link_click", a.getAttribute("data-label")));
+          });
+          linksEl.querySelectorAll("[data-menu]").forEach((b) => {
+            b.addEventListener("click", () => { track("link_click", "Menu"); openMenu(b.getAttribute("data-menu")); });
           });
         } else {
           linksCard.hidden = true;
         }
       }
 
+      /* ---------- Menu viewer: back button returns to this page ---------- */
+      function openMenu(url) {
+        $("mv-frame").src = url;
+        $("mv-open").href = url;
+        $("menuview").hidden = false;
+        history.pushState({ qchMenu: 1 }, "");
+      }
+      function closeMenu() {
+        $("menuview").hidden = true;
+        $("mv-frame").src = "about:blank";
+      }
+      $("mv-back").addEventListener("click", () => {
+        if (history.state && history.state.qchMenu) history.back();
+        else closeMenu();
+      });
+      window.addEventListener("popstate", () => { if (!$("menuview").hidden) closeMenu(); });
+
       function renderActionButtons() {
         if (state.user) persist();
-        const wishBtn = document.getElementById("act-wishlist");
+        const wishBtn = $("act-wishlist");
         wishBtn.textContent = state.wished ? "★ In Wishlist" : "+ Wishlist";
         wishBtn.className = `act ${state.wished ? "on" : ""}`;
 
-        const beenBtn = document.getElementById("act-been");
+        const beenBtn = $("act-been");
         beenBtn.textContent = state.been ? "✓ Been" : "Mark as Been";
         beenBtn.className = `act ${state.been ? "been" : ""}`;
       }
@@ -1304,7 +917,7 @@
         const shown = state.frozenReport || buildReport(state.place, state.events);
         const maxSrc = Math.max(1, ...Object.values(shown.bySource));
 
-        document.getElementById("report-stats").innerHTML = `
+        $("report-stats").innerHTML = `
           <div><span>Status</span><strong>${escapeHtml(shown.status)}</strong></div>
           <div><span>Total views</span><strong>${shown.totalViews}</strong></div>
           <div><span>Last 24h</span><strong>${shown.viewsLast24h}</strong></div>
@@ -1313,21 +926,18 @@
           <div><span>Intent rate</span><strong>${shown.intentRatePct}%</strong></div>
         `;
 
-        const sourcesEl = document.getElementById("report-sources");
+        const sourcesEl = $("report-sources");
         const sourceEntries = Object.entries(shown.bySource);
         if (sourceEntries.length === 0) {
           sourcesEl.innerHTML = `<p class="dim small">No views yet.</p>`;
         } else {
           sourcesEl.innerHTML = sourceEntries
-            .map(
-              ([src, n]) => `
+            .map(([src, n]) => `
               <div class="src">
                 <span>${escapeHtml(src)}</span>
                 <div class="barx"><i style="width:${(n / maxSrc) * 100}%"></i></div>
                 <b>${n}</b>
-              </div>
-            `
-            )
+              </div>`)
             .join("");
         }
 
@@ -1342,23 +952,18 @@
           `<li><b>${shown.actions.linkClicks}</b> link clicks</li>`,
           `<li><b>${shown.actions.shares}</b> shares</li>`
         );
-        document.getElementById("report-intent").innerHTML = intentItems.join("");
-        document.getElementById("report-pitch").textContent = shown.pitch;
+        $("report-intent").innerHTML = intentItems.join("");
+        $("report-pitch").textContent = shown.pitch;
       }
 
       /* ---------- Event Wiring ---------- */
       function initEvents() {
-        document.getElementById("btn-back-p2").addEventListener("click", () => {
-          location.href = "directory.html";
-        });
-
-        document.getElementById("btn-back-p1").addEventListener("click", () => {
-          location.href = "index.html";
-        });
+        $("btn-back-p2").addEventListener("click", () => { location.href = "directory.html"; });
+        $("btn-back-p1").addEventListener("click", () => { location.href = "index.html"; });
 
         // Wishlist toggle
-        document.getElementById("act-wishlist").addEventListener("click", () => {
-          openAuth(() => {
+        $("act-wishlist").addEventListener("click", () => {
+          requireSignIn(() => {
             const next = !state.wished;
             state.wished = next;
             if (next) {
@@ -1371,8 +976,8 @@
         });
 
         // Been toggle
-        document.getElementById("act-been").addEventListener("click", () => {
-          openAuth(() => {
+        $("act-been").addEventListener("click", () => {
+          requireSignIn(() => {
             const next = !state.been;
             state.been = next;
             if (next) {
@@ -1385,26 +990,18 @@
         });
 
         // Directions tracking
-        document.getElementById("act-directions").addEventListener("click", () => {
-          track("directions_click");
-        });
-        document.getElementById("side-directions").addEventListener("click", () => {
-          track("directions_click", "side");
-        });
+        $("act-directions").addEventListener("click", () => { track("directions_click"); });
+        $("side-directions").addEventListener("click", () => { track("directions_click", "side"); });
 
         // Share / Copy link (the URL includes ?id=..., so it opens this exact business)
-        document.getElementById("act-share").addEventListener("click", async () => {
+        $("act-share").addEventListener("click", async () => {
           track("share");
           const shareUrl = new URL(window.location.href);
           shareUrl.searchParams.delete("from"); // don't carry this visitor's traffic source into shared links
           const url = shareUrl.href;
           try {
             if (navigator.share) {
-              await navigator.share({
-                title: state.place.name,
-                text: `Check out ${state.place.name} on QCHotspots`,
-                url,
-              });
+              await navigator.share({ title: state.place.name, text: `Check out ${state.place.name} on QCHotspots`, url });
             } else {
               const copied = await copyTextFallback(url);
               say(copied ? "Link copied" : "Couldn’t copy. Copy the address bar link instead.");
@@ -1418,7 +1015,7 @@
         });
 
         // Owner Report controls
-        document.getElementById("btn-gen-report").addEventListener("click", () => {
+        $("btn-gen-report").addEventListener("click", () => {
           const r = buildReport(state.place, state.events);
           state.frozenReport = r;
           console.log("Generated owner report:", r);
@@ -1426,41 +1023,32 @@
           say("Report generated");
         });
 
-        document.getElementById("btn-copy-pitch").addEventListener("click", async () => {
+        $("btn-copy-pitch").addEventListener("click", async () => {
           const current = state.frozenReport || buildReport(state.place, state.events);
           const ok = await copyTextFallback(current.pitch);
           say(ok ? "Pitch copied" : "Couldn’t copy");
         });
 
-        document.getElementById("btn-reset-data").addEventListener("click", () => {
+        $("btn-reset-data").addEventListener("click", () => {
           resetTracking();
           say("Test data cleared");
-        });
-
-        // Auth Modal controls
-        document.getElementById("auth-scrim").addEventListener("click", closeAuth);
-        document.getElementById("auth-modal").addEventListener("click", (e) => e.stopPropagation());
-        document.getElementById("btn-auth-cancel").addEventListener("click", closeAuth);
-        document.getElementById("btn-auth-submit").addEventListener("click", submitAuth);
-        document.getElementById("auth-input").addEventListener("keydown", (e) => {
-          if (e.key === "Enter") submitAuth();
-          if (e.key === "Escape") closeAuth();
         });
       }
 
       /* ---------- Bootstrap ---------- */
-      document.getElementById("milestone-num").textContent = MILESTONE;
-      document.getElementById("dedupe-num").textContent = DEDUPE_MS / 1000;
+      $("milestone-num").textContent = MILESTONE;
+      $("dedupe-num").textContent = DEDUPE_MS / 1000;
 
-      if (params.get('owner') === '1') document.getElementById('owner-report').hidden = false;
+      if (params.get("owner") === "1") $("owner-report").hidden = false;
       state.events = loadEvents(state.place.id);
       initEvents();
       renderContext();
-      renderHeroAndGallery();
+      renderHero();
       renderDetails();
       renderActionButtons();
       track("view");
       renderReport();
+      loadGoogle();
     })();
   </script>
 </body>
