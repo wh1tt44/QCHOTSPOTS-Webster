@@ -18,17 +18,31 @@ main{max-width:720px;margin:0 auto;padding:16px}
 h2{margin:0 0 10px;font-size:18px}
 label{display:block;font-size:12px;font-weight:600;color:var(--d);margin-top:10px}
 input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid var(--l);background:var(--bg);color:var(--t);font:inherit;font-size:16px}
+input[type=checkbox]{width:auto;margin:0 8px 0 0}
+.chk{display:flex;align-items:center;font-size:13px;font-weight:500;color:var(--t);margin-top:12px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn{display:inline-block;padding:9px 16px;border-radius:999px;border:1px solid var(--l);background:var(--p2);color:var(--t);font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
 .btn.gold{background:var(--g);border-color:var(--g);color:#0a0a0c;font-weight:700}
 .btn:disabled{opacity:.55;cursor:default}
 .dim{color:var(--d);font-size:13px}
+.hint{display:block;font-size:12px;font-weight:400;color:var(--d);margin-top:4px}
 .item{padding:12px 0;border-top:1px solid var(--l);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .st{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--p2)}
 .st.pending{color:var(--gt)}.st.approved{color:#16a34a}.st.rejected{color:#dc2626}
 .err{color:#dc2626;font-size:13px;margin:10px 0 0}
 .drop{margin-top:4px;padding:22px 12px;border:2px dashed var(--l);border-radius:14px;text-align:center;color:var(--d);font-size:14px;cursor:pointer}.drop.over,.drop:focus-visible{border-color:var(--g);outline:none}.drop img{display:block;max-width:100%;max-height:200px;margin:10px auto 0;border-radius:10px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--g);color:#0a0a0c;font-weight:700;font-size:13px;padding:10px 18px;border-radius:999px;z-index:9}
+/* The two quick bubbles */
+.bubbles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.bub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:18px 10px;border-radius:22px;border:1px solid var(--l);background:var(--p2);color:var(--t);font:inherit;cursor:pointer;text-align:center;transition:border-color .2s,transform .2s}
+.bub:hover{border-color:var(--g);transform:translateY(-2px)}
+.bub b{font-size:15px}.bub span{font-size:12px;color:var(--d)}
+.bub.gold{background:var(--g);border-color:var(--g);color:#0a0a0c}.bub.gold span{color:#3b2a05}
+.gres{margin-top:12px}
+.gres button{display:block;width:100%;text-align:left;padding:12px;margin-top:8px;border-radius:14px;border:1px solid var(--l);background:var(--bg);color:var(--t);font:inherit;cursor:pointer}
+.gres button:hover{border-color:var(--g)}
+.gres small{display:block;color:var(--d);font-size:12px;margin-top:2px}
+@media(max-width:460px){.bubbles{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -37,7 +51,7 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
   <section class="card" id="setup" hidden><h2>Not connected yet</h2><p class="dim">Fill in <code>config.js</code> with your Supabase URL and anon key.</p></section>
   <section class="card" id="login">
     <h2>Business login</h2>
-    <p class="dim">New here? Create an account with your business email. Returning? Sign in.</p>
+    <p class="dim">New here? Create an account with your business email. We’ll email you a link to verify it. Returning? Sign in.</p>
     <label>Business email<input id="email" type="email" autocomplete="email" maxlength="254"></label>
     <label>Password (8+ characters)<input id="pw" type="password" autocomplete="current-password" maxlength="128"></label>
     <p><button class="btn" id="eye" type="button">Show password</button></p>
@@ -46,25 +60,42 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
   </section>
 
   <div id="app" hidden>
-    <section class="card">
-      <h2>Build your listing</h2>
+    <!-- Step 1: pick how to add the listing -->
+    <section class="card" id="choose">
+      <h2>Add your business</h2>
       <p class="dim">Listing is free for any local business: restaurants, shops, salons, gyms, services, anything.</p>
-      <button class="btn" id="gp" type="button">Auto-fill from Google</button> <button class="btn gold" id="gps" type="button">Auto-fill &amp; submit</button>
-      <span class="dim"> Type the business name and city first.</span>
+      <div class="bubbles">
+        <button class="bub gold" id="b-google" type="button"><b>Auto fill from Google</b><span>Find your business and we fill it in</span></button>
+        <button class="bub" id="b-manual" type="button"><b>Manually enter</b><span>Type your details yourself</span></button>
+      </div>
+    </section>
+
+    <!-- Step 2a: Google search -->
+    <section class="card" id="gcard" hidden>
+      <h2>Find your business on Google</h2>
+      <p class="dim">Type your business name and city, or paste the name from your Google Maps link. Pick yours from the results.</p>
+      <label>Business name or Google Maps link<input id="gq" maxlength="300" placeholder="e.g. Roam &amp; Pour Davenport"></label>
+      <p><button class="btn gold" id="gsearch" type="button">Search</button> <button class="btn" id="gback" type="button">← Back</button></p>
+      <p class="err" id="gerr" hidden></p>
+      <div class="gres" id="gres"></div>
+    </section>
+
+    <!-- Step 2b: the listing form -->
+    <section class="card" id="formcard" hidden>
+      <h2>Your listing</h2>
+      <p><button class="btn" id="chg" type="button">← Change how I add it</button></p>
       <form id="f" novalidate>
         <label>Business name<input id="name" maxlength="80"></label>
         <div class="row">
           <label>City<select id="city"><option>Davenport</option><option>Bettendorf</option><option>Moline</option><option>Rock Island</option><option>East Moline</option></select></label>
           <label>Category<select id="cat"><option>Food &amp; Drinks</option><option>Coffee</option><option>Nightlife</option><option>Shopping</option><option>Health &amp; Beauty</option><option>Fitness</option><option>Entertainment</option><option>Services</option><option>Other</option></select></label>
         </div>
-        <label>Best for<select id="vibe"><option>Tonight</option><option>This Weekend</option><option>Anytime</option></select></label>
         <label>Address<input id="addr" maxlength="160"></label>
         <label>Description (max 300)<textarea id="desc" rows="3" maxlength="300"></textarea></label>
         <label>Highlights (comma separated)<input id="hl" maxlength="200" placeholder="Patio, Dog friendly, Live music"></label>
-        <div class="row">
-          <label>Weekday hours<input id="hwd" maxlength="30" placeholder="7 AM – 6 PM"></label>
-          <label>Weekend hours<input id="hwe" maxlength="30" placeholder="8 AM – 9 PM"></label>
-        </div>
+        <label><span id="hwdlab">Hours (every day)</span><input id="hwd" maxlength="30" placeholder="7 AM – 6 PM"></label>
+        <label class="chk"><input type="checkbox" id="diff">Different hours on weekends</label>
+        <label id="wewrap" hidden>Weekend hours (Sat–Sun)<input id="hwe" maxlength="30" placeholder="8 AM – 9 PM"></label>
         <label>Main photo (optional, a placeholder is used if you skip it)</label>
         <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload photo">Drag &amp; drop a photo here, or tap to choose<img id="prev" alt="Preview" hidden></div>
         <input id="file" type="file" accept="image/*" hidden>
@@ -72,11 +103,14 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
           <label>Website (optional)<input id="web" inputmode="url" maxlength="300"></label>
           <label>Instagram (optional)<input id="ig" inputmode="url" maxlength="300"></label>
         </div>
-        <label>Menu link (optional)<input id="menu" inputmode="url" maxlength="300"></label>
+        <label>Menu link (optional)<input id="menu" inputmode="url" maxlength="300">
+          <span class="hint">A link to your online menu or price list, either a web page or a PDF. Visitors open it right inside QCHotspots.</span>
+        </label>
         <p class="err" id="ferr" hidden></p>
         <p><button class="btn gold" type="submit" id="sub">Submit for review</button></p>
       </form>
     </section>
+
     <section class="card"><h2>Your submissions</h2><div id="mine"></div></section>
   </div>
 </main>
@@ -90,10 +124,16 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
   const C = window.QCH_CONFIG || {};
   if (!C.SUPABASE_URL || !window.supabase) { $("setup").hidden = false; $("login").hidden = true; return; }
   const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
-  const GOOGLE_PLACES_KEY = ""; // optional: browser key restricted to your site + Places API (New)
+  // Browser key for Google Places (New). Set it in config.js as GOOGLE_PLACES_KEY and restrict it to your site in Google Cloud.
+  const GKEY = C.GOOGLE_PLACES_KEY || "";
+  const GURL = "https://places.googleapis.com/v1/places:searchText";
+  const CITIES = ["East Moline", "Rock Island", "Davenport", "Bettendorf", "Moline"]; // longest names first
   const httpsUrl = (u) => { try { const x = new URL(u); return x.protocol === "https:" ? x.href : ""; } catch { return ""; } };
   let me = null, photo = null, tt = 0;
-  const toast = (m) => { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), 2800); };
+  let gdata = null;        // { id, lat, lng } when the listing came from Google
+  let gHours = null;       // 7 days from Google
+  let hoursEdited = false; // true once the owner touches the hours
+  const toast = (m) => { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => (t.hidden = true), 3200); };
   const err = (id, m) => { $(id).textContent = m; $(id).hidden = !m; };
 
   /* ---------- Auth (Supabase) ---------- */
@@ -107,9 +147,11 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return err("lerr", "Enter a valid email.");
     if (password.length < 8) return err("lerr", "Password must be at least 8 characters.");
     err("lerr", "");
-    const r = signup ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
+    const r = signup
+      ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split("#")[0] } })
+      : await sb.auth.signInWithPassword({ email, password });
     if (r.error) return err("lerr", signup ? r.error.message : "Wrong email or password.");
-    if (!r.data.session) return toast("Check your email to confirm, then sign in.");
+    if (!r.data.session) return toast("Check your email to verify, then sign in.");
     $("pw").value = ""; show(r.data.session);
   }
   $("eye").addEventListener("click", () => {
@@ -120,6 +162,89 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
   $("go").addEventListener("click", () => auth(false));
   $("up").addEventListener("click", () => auth(true));
   $("out").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
+
+  /* ---------- Steps: choose -> (google search ->) form ---------- */
+  const step = (s) => { $("choose").hidden = s !== "choose"; $("gcard").hidden = s !== "google"; $("formcard").hidden = s !== "form"; };
+  $("b-manual").addEventListener("click", () => step("form"));
+  $("b-google").addEventListener("click", () => {
+    step("google");
+    if (!GKEY) err("gerr", "Google lookup isn’t set up yet. Tap Back and use Manually enter.");
+  });
+  $("gback").addEventListener("click", () => step("choose"));
+  $("chg").addEventListener("click", () => step("choose"));
+
+  /* ---------- Hours: one field, unless they split weekends ---------- */
+  $("diff").addEventListener("change", () => {
+    hoursEdited = true;
+    $("wewrap").hidden = !$("diff").checked;
+    $("hwdlab").textContent = $("diff").checked ? "Weekday hours (Mon–Fri)" : "Hours (every day)";
+  });
+  ["hwd", "hwe"].forEach((id) => $(id).addEventListener("input", () => { hoursEdited = true; }));
+
+  /* ---------- Google search + autofill ---------- */
+  let results = [];
+  const FIELDS = "places.id,places.displayName,places.formattedAddress,places.primaryType,places.types,places.websiteUri,places.editorialSummary,places.regularOpeningHours.weekdayDescriptions,places.location";
+  async function gsearch() {
+    err("gerr", ""); $("gres").innerHTML = "";
+    if (!GKEY) return err("gerr", "Google lookup isn’t set up yet. Tap Back and use Manually enter.");
+    let q = $("gq").value.trim();
+    if (!q) return err("gerr", "Type your business name first.");
+    const m = /google\.[a-z.]+\/maps\/place\/([^/@?]+)/i.exec(q);
+    if (m) q = decodeURIComponent(m[1].replace(/\+/g, " "));
+    else if (/^https?:\/\//i.test(q)) return err("gerr", "That’s a short link, and we can’t open those. Type your business name and city instead.");
+    $("gsearch").disabled = true;
+    try {
+      const res = await fetch(GURL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Goog-Api-Key": GKEY, "X-Goog-FieldMask": FIELDS },
+        body: JSON.stringify({ textQuery: q, maxResultCount: 5, locationBias: { circle: { center: { latitude: 41.5236, longitude: -90.5776 }, radius: 30000 } } }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error((data.error && data.error.message) || "Request failed");
+      results = data.places || [];
+      if (!results.length) return err("gerr", "No match found. Try adding your city, or use Manually enter.");
+      $("gres").innerHTML = results.map((p, i) => `<button type="button" data-i="${i}">${esc(p.displayName && p.displayName.text)}<small>${esc(p.formattedAddress)}</small></button>`).join("");
+    } catch (e) { err("gerr", "Google lookup failed: " + e.message); } finally { $("gsearch").disabled = false; }
+  }
+  $("gsearch").addEventListener("click", gsearch);
+  $("gq").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); gsearch(); } });
+
+  const norm = (s) => String(s || "").replace(/[\u202f\u2009\u00a0]/g, " ").replace(/:00/g, "");
+  function pick(p) {
+    const set = (id, val) => { if (val) $(id).value = val; };
+    set("name", p.displayName && p.displayName.text);
+    set("addr", p.formattedAddress);
+    set("desc", p.editorialSummary && p.editorialSummary.text.slice(0, 300));
+    set("web", p.websiteUri && /^https:/.test(p.websiteUri) ? p.websiteUri : "");
+    const city = CITIES.find((c) => (p.formattedAddress || "").includes(c));
+    if (city) $("city").value = city;
+    const t = (p.primaryType || "") + " " + (p.types || []).join(" ");
+    $("cat").value = /(^| )(spa|beauty_salon|hair_care|barber_shop|hair_salon)( |$)/.test(t) ? "Health & Beauty"
+      : /coffee|cafe|bakery/.test(t) ? "Coffee" : /(^| )(bar|night_club|brewery|pub|wine_bar|cocktail_bar)( |$)/.test(t) ? "Nightlife"
+      : /restaurant|food|meal/.test(t) ? "Food & Drinks" : /gym|fitness|yoga/.test(t) ? "Fitness"
+      : /store|shop|market|clothing/.test(t) ? "Shopping" : /entertainment|amusement|bowling|theater|museum|park/.test(t) ? "Entertainment" : "Other";
+
+    const wk = (p.regularOpeningHours && p.regularOpeningHours.weekdayDescriptions) || [];
+    const names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    gHours = wk.length === 7 ? wk.map((s, i) => ({ day: names[i], hours: norm(s.split(": ").slice(1).join(": ")) })) : null;
+    if (gHours) {
+      $("hwd").value = gHours[0].hours;
+      const weekendDiffers = gHours[5].hours !== gHours[0].hours || gHours[6].hours !== gHours[5].hours;
+      $("diff").checked = weekendDiffers;
+      $("wewrap").hidden = !weekendDiffers;
+      $("hwdlab").textContent = weekendDiffers ? "Weekday hours (Mon–Fri)" : "Hours (every day)";
+      if (weekendDiffers) $("hwe").value = gHours[5].hours;
+    }
+    hoursEdited = false;
+    gdata = { id: p.id, lat: p.location && p.location.latitude, lng: p.location && p.location.longitude };
+    $("gres").innerHTML = ""; $("gq").value = "";
+    step("form");
+    toast("Filled from Google. Check everything, then submit.");
+  }
+  $("gres").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-i]"); if (!b) return;
+    pick(results[+b.dataset.i]);
+  });
 
   /* ---------- Submissions ---------- */
   async function loadMine() {
@@ -159,39 +284,20 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
   dz.addEventListener("drop", (e) => takeFile(e.dataTransfer.files[0]));
   $("file").addEventListener("change", (e) => takeFile(e.target.files[0]));
 
-  /* ---------- Google auto-fill (optional) ---------- */
-  async function lookup(auto) {
-    if (!GOOGLE_PLACES_KEY) { if (auto) return $("f").requestSubmit(); return toast("Add your Google Places key at the top of owner.html (GOOGLE_PLACES_KEY)."); }
-    if (!$("name").value.trim()) return toast("Type your business name first.");
-    $("gp").disabled = $("gps").disabled = true;
+  /* Location for "nearest to me" on manual listings (best effort) */
+  async function geocode(q) {
+    if (!GKEY) return null;
     try {
-      const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
+      const res = await fetch(GURL, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Goog-Api-Key": GOOGLE_PLACES_KEY,
-          "X-Goog-FieldMask": "places.displayName,places.formattedAddress,places.primaryType,places.types,places.websiteUri,places.editorialSummary,places.regularOpeningHours.weekdayDescriptions" },
-        body: JSON.stringify({ textQuery: `${$("name").value.trim()} ${$("city").value} IA IL`, maxResultCount: 1 }),
+        headers: { "Content-Type": "application/json", "X-Goog-Api-Key": GKEY, "X-Goog-FieldMask": "places.location" },
+        body: JSON.stringify({ textQuery: q, maxResultCount: 1 }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error((data.error && data.error.message) || "Request failed");
-      const p = data.places && data.places[0];
-      if (!p) return toast("No match found. Fill the form in by hand.");
-      const set = (id, val, force) => { if (val && (force || !$(id).value.trim())) $(id).value = val; };
-      set("name", p.displayName && p.displayName.text, true); set("addr", p.formattedAddress, true);
-      set("desc", p.editorialSummary && p.editorialSummary.text.slice(0, 300));
-      set("web", p.websiteUri && /^https:/.test(p.websiteUri) ? p.websiteUri : "");
-      const t = (p.primaryType || "") + " " + (p.types || []).join(" ");
-      $("cat").value = /(^| )(spa|beauty_salon|hair_care|barber_shop|hair_salon)( |$)/.test(t) ? "Health & Beauty"
-        : /coffee|cafe|bakery/.test(t) ? "Coffee" : /(^| )(bar|night_club|brewery|pub|wine_bar|cocktail_bar)( |$)/.test(t) ? "Nightlife"
-        : /restaurant|food|meal/.test(t) ? "Food & Drinks" : /gym|fitness|yoga/.test(t) ? "Fitness"
-        : /store|shop|market|clothing/.test(t) ? "Shopping" : /entertainment|amusement|bowling|theater|museum|park/.test(t) ? "Entertainment" : "Other";
-      const wk = (p.regularOpeningHours && p.regularOpeningHours.weekdayDescriptions) || [];
-      const hrs = (i) => (wk[i] || "").split(": ").slice(1).join(": ");
-      set("hwd", hrs(0)); set("hwe", hrs(5));
-      if (auto) $("f").requestSubmit(); else toast("Filled from Google. Check everything, then submit.");
-    } catch (e) { toast("Google lookup failed: " + e.message); } finally { $("gp").disabled = $("gps").disabled = false; }
+      const d = await res.json();
+      const l = d.places && d.places[0] && d.places[0].location;
+      return l ? { lat: l.latitude, lng: l.longitude } : null;
+    } catch { return null; }
   }
-  $("gp").addEventListener("click", () => lookup(false));
-  $("gps").addEventListener("click", () => lookup(true));
 
   /* ---------- Submit for review ---------- */
   $("f").addEventListener("submit", async (e) => {
@@ -209,19 +315,29 @@ input,select,textarea{width:100%;margin-top:4px;padding:10px 12px;border-radius:
         if (up.error) throw up.error;
         image = sb.storage.from("photos").getPublicUrl(id + ".jpg").data.publicUrl;
       }
-      const wd = v("hwd"), we = v("hwe");
-      const days = [["Monday", wd], ["Tuesday", wd], ["Wednesday", wd], ["Thursday", wd], ["Friday", wd], ["Saturday", we], ["Sunday", we]];
+      // Hours: Google's 7 days if untouched; otherwise one field for every day, or weekday + weekend if split
+      let hours = [];
+      if (gHours && !hoursEdited) hours = gHours;
+      else {
+        const wd = v("hwd"), we = $("diff").checked ? (v("hwe") || wd) : wd;
+        if (wd) hours = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day, i) => ({ day, hours: i < 5 ? wd : we }));
+      }
+      const loc = gdata && typeof gdata.lat === "number" ? { lat: gdata.lat, lng: gdata.lng } : await geocode(`${name} ${v("addr")}`);
       const place = {
-        id, name, city: v("city"), neighborhood: "", category: v("cat"), vibe: v("vibe"), vibes: [],
+        id, name, city: v("city"), neighborhood: "", category: v("cat"), vibe: "Anytime", vibes: [],
         isFeatured: false, hasWalkthroughVideo: false, walkthroughVideoUrl: "",
         description: v("desc") || `${name} is a ${v("cat")} spot in ${v("city")}.`, image, gallery: [], address: v("addr"),
-        hours: wd && we ? days.map(([day, hours]) => ({ day, hours })) : [],
+        hours,
         highlights: v("hl").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 8), specials: [],
         links: { website: httpsUrl(v("web")), instagram: httpsUrl(v("ig")), facebook: "", menu: httpsUrl(v("menu")) }, reviews: [],
+        ...(loc ? { lat: loc.lat, lng: loc.lng } : {}),
+        ...(gdata ? { googlePlaceId: gdata.id } : {}),
       };
       const ins = await sb.from("places").insert({ id, data: place, status: "pending", owner_email: me.email });
       if (ins.error) throw ins.error;
-      $("f").reset(); photo = null; $("prev").hidden = true;
+      $("f").reset(); photo = null; gdata = null; gHours = null; hoursEdited = false;
+      $("prev").hidden = true; $("wewrap").hidden = true; $("hwdlab").textContent = "Hours (every day)";
+      step("choose");
       toast("Submitted. Pending review."); loadMine();
     } catch (x) { err("ferr", x.message || "Couldn't submit."); } finally { $("sub").disabled = false; }
   });
