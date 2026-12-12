@@ -4,16 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="QCHotspots">
 <title>QCHotspots | Featured</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;background:#0a0a0c;color:#f5f2ea;font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
-#scroller{height:100vh;height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain}
-.shot{height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;position:relative;overflow:hidden;background:#0a0a0c}
+html,body{margin:0;height:100%;background:#0a0a0c;color:#f5f2ea;font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+/* Fixed to the whole screen so photos run behind the notch / Dynamic Island and the browser bars */
+#scroller{position:fixed;top:0;left:0;right:0;bottom:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.shot{height:100%;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;overflow:hidden;background:#0a0a0c}
 .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1);transition:transform 7s cubic-bezier(.2,.6,.3,1);will-change:transform}
 .shot.on .bg{transform:scale(var(--z,1.2))}
-.shot::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(0,0,0,.82));pointer-events:none}
-.cap{position:absolute;left:24px;right:24px;bottom:max(10vh,40px);z-index:2;max-width:640px;opacity:0;transform:translateY(24px);transition:opacity .7s .3s,transform .7s .3s}
+.shot::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.35),transparent 22%,transparent 40%,rgba(0,0,0,.82));pointer-events:none}
+.cap{position:absolute;left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom,0px) + max(12vh,56px));z-index:2;max-width:640px;opacity:0;transform:translateY(24px);transition:opacity .7s .3s,transform .7s .3s}
 .shot.on .cap{opacity:1;transform:none}
 .kick{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#fbbf24;font-weight:800}
 .cap h1,.cap h2{margin:6px 0 8px;font-size:clamp(32px,8vw,64px);line-height:1.05}
@@ -21,7 +27,7 @@ html,body{margin:0;background:#0a0a0c;color:#f5f2ea;font-family:"Avenir Next",Av
 .pills{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .pills li{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.14);font-size:13px}
 .btn{display:inline-block;padding:11px 22px;border-radius:999px;background:#fbbf24;color:#0a0a0c;font-weight:800;text-decoration:none}
-#skip{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:30;padding:9px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(10,10,12,.55);backdrop-filter:blur(10px);color:#f5f2ea;font-size:13px;font-weight:700;letter-spacing:.06em;text-decoration:none;transition:background .4s,color .4s,border-color .4s,padding .4s}
+#skip{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:max(14px,env(safe-area-inset-right));z-index:30;padding:9px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(10,10,12,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#f5f2ea;font-size:13px;font-weight:700;letter-spacing:.06em;text-decoration:none;transition:background .4s,color .4s,border-color .4s,padding .4s}
 #skip.ready{background:#fbbf24;color:#0a0a0c;border-color:#fbbf24;padding:9px 22px;cursor:pointer}
 #hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;font-size:13px;letter-spacing:.4em;font-weight:800;pointer-events:none;transition:opacity .5s;animation:bob 1.6s ease-in-out infinite}
 #hint.gone{opacity:0}
