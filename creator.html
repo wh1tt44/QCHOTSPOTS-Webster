@@ -48,7 +48,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
         <label>Name<input id="name" maxlength="80"></label>
         <div class="row"><label>City<select id="city"><option>Davenport</option><option>Bettendorf</option><option>Moline</option><option>Rock Island</option><option>East Moline</option></select></label>
         <label>Category<select id="cat"><option>Food &amp; Drinks</option><option>Coffee</option><option>Nightlife</option><option>Shopping</option><option>Health &amp; Beauty</option><option>Fitness</option><option>Entertainment</option><option>Services</option><option>Other</option></select></label></div>
-        <label>Best for<select id="vibe"><option>Tonight</option><option>This Weekend</option><option>Anytime</option></select></label>
         <label>Address<input id="addr" maxlength="160"></label>
         <label>Description<textarea id="desc" rows="3" maxlength="300"></textarea></label>
         <label>Photo</label><div class="drop" id="drop" tabindex="0">Drag &amp; drop a photo, or tap to choose<img id="prev" alt="" hidden></div><input id="file" type="file" accept="image/*" hidden>
@@ -67,6 +66,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
   const C = window.QCH_CONFIG || {};
   if (!C.SUPABASE_URL || !C.SUPABASE_ANON_KEY || !window.supabase) { $("setup").hidden = false; return; }
   const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
+  const CONTACT = C.OWNER_EMAIL ? "email the site owner at " + C.OWNER_EMAIL : "contact the site owner";
   let places = [], photo = null, email = "";
   const lerr = (m) => { $("lerr").textContent = m; $("lerr").hidden = !m; };
 
@@ -82,7 +82,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
     if (error) {
       if (quiet) return;
       await sb.auth.signOut(); $("app").hidden = true; $("login").hidden = false; $("out").hidden = true;
-      lerr(/not allowed/i.test(error.message) ? "Signed in, but this email isn't in the admins table. Add it in the SQL Editor." : "Couldn't load the dashboard: " + error.message);
+      lerr(/not allowed/i.test(error.message) ? "Signed in, but this account doesn't have creator access. If you want access, " + CONTACT + "." : "Couldn't load the dashboard: " + error.message);
       return;
     }
     $("login").hidden = true; $("app").hidden = false; $("out").hidden = false;
@@ -102,7 +102,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
   $("go").addEventListener("click", async () => {
     lerr("");
     const { data, error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
-    if (error) { lerr(/invalid login/i.test(error.message) ? "Wrong email or password. If you never set a password for this user, reset it in Supabase (Authentication → Users)." : error.message); return; }
+    if (error) { lerr(/invalid login/i.test(error.message) ? "Wrong email or password. If you want to reset it, " + CONTACT + "." : error.message); return; }
     email = data.user.email; load();
   });
   $("out").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
@@ -149,7 +149,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
       const up = await sb.storage.from("photos").upload(id + ".jpg", photo, { contentType: "image/jpeg" });
       if (up.error) throw up.error;
       const image = sb.storage.from("photos").getPublicUrl(id + ".jpg").data.publicUrl;
-      const data = { id, name: v("name"), city: v("city"), neighborhood: "", category: v("cat"), vibe: v("vibe"), vibes: [], isFeatured: false, hasWalkthroughVideo: false, walkthroughVideoUrl: "",
+      const data = { id, name: v("name"), city: v("city"), neighborhood: "", category: v("cat"), vibe: "Anytime", vibes: [], isFeatured: false, hasWalkthroughVideo: false, walkthroughVideoUrl: "",
         description: v("desc") || `${v("name")} is a ${v("cat")} spot in ${v("city")}.`, image, gallery: [], address: v("addr"), hours: [], highlights: [], specials: [], links: {}, reviews: [] };
       const ins = await sb.from("places").insert({ id, data, status: "approved", owner_email: email });
       if (ins.error) throw ins.error;
