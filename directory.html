@@ -43,10 +43,12 @@
         /* Top bar */
         .top { position: sticky; top: 0; z-index: 20; padding: 12px 16px 10px; background: var(--topbg); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
         .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-        .top-right { display: flex; gap: 6px; }
+        .top-right { display: flex; gap: 6px; align-items: center; }
         .brand { font-size: 20px; font-weight: 800; color: var(--goldtext); }
         .back { background: none; border: 0; padding: 6px 0; color: var(--dim); font-size: 13px; }
         .back:hover { color: var(--goldtext); }
+        .filter-row { display: flex; gap: 8px; align-items: center; }
+        .filter-row .pills { flex: 1; min-width: 0; }
         .pills { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 2px; scrollbar-width: none; }
         .pills::-webkit-scrollbar { display: none; }
         .pill { flex: 0 0 auto; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; }
@@ -57,14 +59,19 @@
         .btn:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-1px); }
         .btn:disabled { opacity: .6; cursor: default; }
         .btn.gold { background: var(--gold); border-color: var(--gold); color: #0a0a0c; font-weight: 700; }
-        .btn.round { width: 34px; height: 34px; padding: 0; }
+        .btn.round { width: 34px; height: 34px; padding: 0; flex: none; display: inline-grid; place-items: center; }
         .btn.big { padding: 11px 28px; font-size: 15px; }
-        .linkbtn { background: none; border: 0; padding: 0; color: var(--goldtext); font-weight: 600; font-size: 12px; text-decoration: underline; }
+        .linkbtn { background: none; border: 0; padding: 0; color: var(--goldtext); font-weight: 600; font-size: 13px; text-decoration: underline; }
+        #auth-btn { display: inline-flex; align-items: center; gap: 6px; }
+        #auth-btn .ico { width: 18px; height: 18px; flex: none; }
 
         /* Zones */
         .zone { max-width: 1080px; margin: 26px auto 0; padding: 0 16px; }
         .zone-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-        .zone h2, .drawer h2 { margin: 0; font-size: 21px; font-weight: 700; }
+        .head-right { display: flex; align-items: center; gap: 12px; }
+        .seeall { font-size: 13px; font-weight: 600; color: var(--goldtext); text-decoration: none; }
+        .seeall:hover { text-decoration: underline; }
+        .zone h2, .drawer h2, .sheet h2 { margin: 0; font-size: 21px; font-weight: 700; }
         .arrows { display: none; gap: 8px; }
         .track { display: flex; gap: 14px; overflow-x: auto; padding: 10px 4px 18px; scroll-snap-type: x proximity; scrollbar-width: none; }
         .track::-webkit-scrollbar { display: none; }
@@ -89,9 +96,16 @@
         .mini.on { border-color: var(--gold); color: var(--goldtext); }
         .mini.been { background: var(--beenbg); border-color: var(--beenline); color: var(--beentext); }
 
-        /* Drawer, wheel, modal, toast */
+        /* Drawer, sheet, wheel, modal, toast */
         .backdrop { position: fixed; inset: 0; z-index: 40; background: var(--scrim); display: flex; justify-content: flex-end; }
         .backdrop.center { align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+        .backdrop.sheet-bd { align-items: flex-end; justify-content: center; z-index: 45; }
+        .sheet { width: 100%; max-width: 480px; background: var(--bg); border: 1px solid var(--line); border-radius: 22px 22px 0 0; padding: 18px 18px calc(22px + env(safe-area-inset-bottom, 0px)); animation: rise .25s ease; }
+        @keyframes rise { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+        .sheet h3 { margin: 18px 0 8px; font-size: 14px; color: var(--dim); font-weight: 600; }
+        .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+        .sheet .fine { font-size: 12px; color: var(--dim); margin: 12px 0 0; }
+        .sheet .btn.gold { width: 100%; margin-top: 16px; padding: 11px; }
         .drawer { width: 100%; max-width: 420px; height: 100%; overflow-y: auto; background: var(--bg); border-left: 1px solid var(--line); padding: 18px 18px 40px; animation: slide .28s ease; }
         @keyframes slide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
         .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
@@ -116,7 +130,8 @@
         .modal h3 { margin: 0; }
         .modal p { font-size: 13px; color: var(--dim); margin: 6px 0; }
         .modal input { width: 100%; padding: 11px 12px; margin: 10px 0 14px; border-radius: 10px; border: 1px solid var(--btnline); background: var(--input); color: var(--text); font-size: 16px; }
-        .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+        .modal-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+        .modal-actions .linkbtn { margin-right: auto; }
         .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; background: var(--gold); color: #0a0a0c; font-weight: 700; font-size: 13px; padding: 10px 18px; border-radius: 999px; box-shadow: 0 10px 24px rgba(0,0,0,.35); animation: pop .3s ease; }
 
         /* Sign in / create account */
@@ -133,9 +148,17 @@
         .meter i { display: block; height: 100%; width: 0; background: #ef4444; transition: width .2s, background .2s; }
         .meter-label { display: block; font-size: 12px; color: var(--dim); margin-top: 4px; font-weight: 400; }
         .auth-error { margin: 12px 0 0 !important; padding: 9px 12px; border-radius: 10px; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); color: #b91c1c !important; font-size: 13px !important; }
-        @media (prefers-color-scheme: dark) { .auth-error { color: #fca5a5 !important; } }
+        .auth-ok { margin: 12px 0 0 !important; padding: 9px 12px; border-radius: 10px; background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.45); color: #166534 !important; font-size: 13px !important; }
+        @media (prefers-color-scheme: dark) { .auth-error { color: #fca5a5 !important; } .auth-ok { color: #bbf7d0 !important; } }
         .modal-actions { margin-top: 16px; }
         .modal .fine { font-size: 12px; margin-top: 12px; }
+        .modal .fine a { color: var(--goldtext); font-weight: 600; }
+
+        /* Phones: sign-in button is just a person icon */
+        @media (max-width: 639px) {
+            #auth-btn { width: 36px; height: 36px; padding: 0; justify-content: center; }
+            #auth-btn .txt { display: none; }
+        }
 
         @media (min-width: 640px) {
             .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
@@ -174,38 +197,77 @@
             <div class="brand">QCHotspots</div>
             <div class="top-right">
                 <button type="button" class="btn" data-act="lists">My lists</button>
-                <button type="button" class="btn gold" id="auth-btn" data-act="auth">Sign in</button>
+                <button type="button" class="btn gold" id="auth-btn" data-act="auth" aria-label="Sign in" title="Sign in">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+                    <span class="txt">Sign in</span>
+                </button>
             </div>
         </div>
         <button type="button" class="back" data-act="back">← Back to Page 1 Tour</button>
-        <div class="pills" id="pills" role="tablist" aria-label="Filters"></div>
+        <div class="filter-row">
+            <button type="button" class="btn round" data-act="sheet" aria-label="Sort and filter" title="Sort and filter">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+            <div class="pills" id="pills" role="tablist" aria-label="Filters"></div>
+        </div>
     </header>
 
     <main>
         <!-- Zone 1: Featured -->
-        <section class="zone">
+        <section class="zone" id="zone-featured">
             <div class="zone-head">
                 <h2>Featured</h2>
-                <div class="arrows">
-                    <button type="button" class="btn round" data-act="scroll-left" aria-label="Scroll left">←</button>
-                    <button type="button" class="btn round" data-act="scroll-right" aria-label="Scroll right">→</button>
+                <div class="head-right">
+                    <a class="seeall" href="directory.html?view=featured">See all</a>
+                    <div class="arrows">
+                        <button type="button" class="btn round" data-act="scroll" data-target="featured-track" data-dir="-1" aria-label="Scroll left">←</button>
+                        <button type="button" class="btn round" data-act="scroll" data-target="featured-track" data-dir="1" aria-label="Scroll right">→</button>
+                    </div>
                 </div>
             </div>
             <div class="track" id="featured-track"></div>
         </section>
 
         <!-- Zone 2: Try something new -->
-        <section class="zone">
-            <div class="zone-head"><h2>Try something new</h2></div>
-            <div class="grid" id="new-grid"></div>
+        <section class="zone" id="zone-new">
+            <div class="zone-head">
+                <h2>Try something new</h2>
+                <div class="head-right">
+                    <a class="seeall" href="directory.html?view=new">See all</a>
+                    <div class="arrows">
+                        <button type="button" class="btn round" data-act="scroll" data-target="new-track" data-dir="-1" aria-label="Scroll left">←</button>
+                        <button type="button" class="btn round" data-act="scroll" data-target="new-track" data-dir="1" aria-label="Scroll right">→</button>
+                    </div>
+                </div>
+            </div>
+            <div class="track" id="new-track"></div>
         </section>
 
         <!-- Zone 3: All places (non-featured) -->
-        <section class="zone">
-            <div class="zone-head"><h2>All places</h2></div>
+        <section class="zone" id="zone-all">
+            <div class="zone-head">
+                <h2>All places</h2>
+                <div class="head-right"><a class="seeall" href="directory.html?view=all">See all</a></div>
+            </div>
             <div class="grid" id="all-grid"></div>
         </section>
     </main>
+
+    <!-- Sort & filter sheet -->
+    <div class="backdrop sheet-bd" id="sheet" hidden>
+        <div class="sheet" role="dialog" aria-label="Sort and filter">
+            <div class="drawer-head">
+                <h2>Sort &amp; filter</h2>
+                <button type="button" class="btn round" data-act="close-sheet" aria-label="Close">✕</button>
+            </div>
+            <h3>Sort by</h3>
+            <div class="opts" id="sort-opts"></div>
+            <h3>Distance</h3>
+            <div class="opts" id="dist-opts"></div>
+            <p class="fine" id="geo-note">Sorting by distance asks to use your location. It stays on your device.</p>
+            <button type="button" class="btn gold" data-act="close-sheet">Done</button>
+        </div>
+    </div>
 
     <!-- Lists drawer: Wishlist, Spin the wheel, Places you've been -->
     <div class="backdrop" id="drawer" hidden>
@@ -228,7 +290,7 @@
             <h3 id="auth-title">Sign in to QCHotspots</h3>
             <p id="auth-sub">Welcome back. Sign in to save spots and spin your wishlist.</p>
             <form id="auth-form" novalidate>
-                <label class="signup-only" hidden>Name
+                <label class="signup-only" hidden>Full name
                     <input type="text" id="name-input" autocomplete="name" maxlength="60">
                 </label>
                 <label>Email
@@ -248,13 +310,14 @@
                     <input type="password" id="pw2-input" autocomplete="new-password" maxlength="128">
                 </label>
                 <p class="auth-error" id="auth-error" role="alert" hidden></p>
+                <p class="auth-ok" id="auth-ok" role="status" hidden></p>
                 <div class="modal-actions">
+                    <button type="button" class="linkbtn signin-only" data-act="forgot">Forgot password?</button>
                     <button type="button" class="btn" data-act="close-auth">Cancel</button>
                     <button type="submit" class="btn gold" id="auth-submit">Sign in</button>
                 </div>
             </form>
-            <p class="fine signin-only"><button type="button" class="linkbtn" data-act="forgot">Forgot password?</button></p>
-            <p class="fine">Your password is only used to sign you in. It is never shown or kept on this page.</p>
+            <p class="fine">Your information is never shared. <a href="terms.html" target="_blank" rel="noopener">More information</a></p>
         </div>
     </div>
 
@@ -315,9 +378,11 @@
            Walkthrough badges only show when isFeatured && hasWalkthroughVideo.
            ============================================================ */
         const PLACES = window.PLACES || [];
-        const FILTERS = ['All', 'Tonight', 'This Weekend', ...new Set(PLACES.map((p) => p.category))]; // pills follow whatever categories exist
+        const FILTERS = ['All', 'Open now', ...new Set(PLACES.map((p) => p.category))]; // pills follow whatever categories exist
         // Stored image URLs have no size; add one for the small cards.
         const thumb = (url) => /unsplash\.com/.test(url) ? url + '?auto=format&fit=crop&w=400&q=70' : url;
+        // City centers, used for distance when a listing has no exact coordinates (shown with "~").
+        const CITY = { 'Davenport': [41.5236, -90.5776], 'Bettendorf': [41.5248, -90.5157], 'Moline': [41.5067, -90.5151], 'Rock Island': [41.5095, -90.5787], 'East Moline': [41.5001, -90.4443] };
 
         /* ============================================================
            STATE
@@ -335,6 +400,10 @@
         let pendingAction = null;
         let toastTimer = 0;
         let idleTimer = 0;
+        let sortMode = 'rec';   // rec | near | az
+        let maxMiles = 0;       // 0 = any distance
+        let here = null;        // { lat, lng } only after the visitor taps Allow; never sent anywhere
+        try { here = JSON.parse(sessionStorage.getItem('qch:geo')); } catch {}
         const IDLE_MS = 30 * 60 * 1000; // auto sign-out after 30 minutes of inactivity
 
         /* ============================================================
@@ -343,15 +412,20 @@
         const $ = (id) => document.getElementById(id);
         const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const byId = (id) => PLACES.find((p) => p.id === id);
-        const matches = (p, f) => f === 'All' || p.category === f || p.vibe === f;
         const showWalkthrough = (p) => p.isFeatured && p.hasWalkthroughVideo;
+
+        const QP = new URLSearchParams(location.search);
+        const VIEWS = { featured: 'Featured', new: 'Try something new', all: 'All places' };
+        const VIEW = VIEWS[QP.get('view')] ? QP.get('view') : '';
+        // After signing in on this page, send the visitor back where they came from (only our own pages).
+        const NEXT = (() => { const n = QP.get('next') || ''; return /^[a-z0-9_-]+\.html(\?[\w=&%.-]*)?$/i.test(n) ? n : ''; })();
 
         function toast(msg) {
             const t = $('toast');
             t.textContent = msg;
             t.hidden = false;
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+            toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
         }
 
         function needAuth(fn) {
@@ -366,6 +440,99 @@
             toast('Opening ' + p.name);
             if (window.QCH_TRACK) window.QCH_TRACK('card_click', id);
             CONFIG.onOpenBusinessPage(p);
+        }
+
+        /* ---------- Open now (uses the listing's hours, Quad Cities time) ---------- */
+        const parseT = (s) => {
+            const m = /(\d{1,2})(?::(\d{2}))?\s*([AP]M)/i.exec(s || '');
+            if (!m) return null;
+            let h = +m[1] % 12;
+            if (/p/i.test(m[3])) h += 12;
+            return h * 60 + (+m[2] || 0);
+        };
+        function chicagoNow() {
+            const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'long', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date());
+            const g = (t) => parts.find((x) => x.type === t).value;
+            return { day: g('weekday'), min: (+g('hour') % 24) * 60 + (+g('minute')) };
+        }
+        function isOpen(p) {
+            if (!p.hours || !p.hours.length) return false;
+            const { day, min } = chicagoNow();
+            const h = p.hours.find((x) => x.day === day);
+            if (!h || !h.hours || /closed/i.test(h.hours)) return false;
+            if (/24 hours|open 24/i.test(h.hours)) return true;
+            const [a, b] = h.hours.split(/\s*[–—-]\s*/);
+            const o = parseT(a), c = parseT(b);
+            if (o == null || c == null) return false;
+            return c > o ? (min >= o && min < c) : (min >= o || min < c);
+        }
+
+        const matches = (p, f) => f === 'All' || (f === 'Open now' ? isOpen(p) : p.category === f);
+
+        /* ---------- Distance ---------- */
+        const coordsOf = (p) => (typeof p.lat === 'number' && typeof p.lng === 'number') ? [p.lat, p.lng] : (CITY[p.city] || null);
+        function miles(a, b) {
+            const R = 3958.8, r = (x) => x * Math.PI / 180;
+            const dLat = r(b[0] - a[0]), dLng = r(b[1] - a[1]);
+            const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLng / 2) ** 2;
+            return 2 * R * Math.asin(Math.sqrt(h));
+        }
+        function dist(p) {
+            if (!here) return null;
+            const c = coordsOf(p);
+            return c ? miles([here.lat, here.lng], c) : null;
+        }
+        function distLabel(p) {
+            const d = dist(p);
+            if (d == null) return '';
+            return ' · ' + (typeof p.lat === 'number' ? '' : '~') + (d < 10 ? d.toFixed(1) : Math.round(d)) + ' mi';
+        }
+        const inRange = (p) => { if (!maxMiles) return true; const d = dist(p); return d == null || d <= maxMiles; };
+        const visible = (p) => matches(p, filter) && inRange(p);
+
+        function sortList(list) {
+            if (sortMode === 'az') return [...list].sort((a, b) => a.name.localeCompare(b.name));
+            if (sortMode === 'near' && here) return [...list].sort((a, b) => (dist(a) ?? 1e9) - (dist(b) ?? 1e9));
+            return list;
+        }
+
+        function getLocation() {
+            return new Promise((resolve) => {
+                if (!navigator.geolocation) return resolve(null);
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+                    () => resolve(null),
+                    { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }
+                );
+            });
+        }
+
+        async function useLocation() {
+            if (here) return true;
+            $('geo-note').textContent = 'Asking for your location…';
+            const g = await getLocation();
+            if (!g) {
+                $('geo-note').textContent = 'Location is off or blocked. Allow it in your browser settings to sort by distance.';
+                return false;
+            }
+            here = g;
+            try { sessionStorage.setItem('qch:geo', JSON.stringify(g)); } catch {}
+            $('geo-note').textContent = 'Using your location. It stays on your device.';
+            return true;
+        }
+
+        async function setSort(v) {
+            if (v === 'near' && !(await useLocation())) return;
+            sortMode = v;
+            renderSheet();
+            renderZones();
+        }
+
+        async function setDist(v) {
+            if (v > 0 && !(await useLocation())) return;
+            maxMiles = v;
+            renderSheet();
+            renderZones();
         }
 
         /* ============================================================
@@ -417,6 +584,14 @@
             const el = $('auth-error');
             el.textContent = msg;
             el.hidden = !msg;
+            if (msg) $('auth-ok').hidden = true;
+        }
+
+        function authOk(msg) {
+            const el = $('auth-ok');
+            el.textContent = msg;
+            el.hidden = !msg;
+            if (msg) $('auth-error').hidden = true;
         }
 
         function submitLabel() { return AUTH.mode === 'signup' ? 'Create account' : 'Sign in'; }
@@ -453,6 +628,7 @@
             $('auth-sub').textContent = up ? 'Save spots, track where you’ve been and spin your wishlist.' : 'Welcome back. Sign in to save spots and spin your wishlist.';
             $('pw-input').autocomplete = up ? 'new-password' : 'current-password';
             authError('');
+            authOk('');
             updateLock();
         }
 
@@ -468,6 +644,7 @@
             $('auth-form').reset();
             setPwVisible(false);
             authError('');
+            authOk('');
             $('meter-bar').style.width = '0';
         }
 
@@ -503,6 +680,7 @@
                 renderAuth();
                 renderZones();
                 touchSession();
+                if (NEXT) { location.href = NEXT; return; }
                 if (fn) fn();
             } catch (err) {
                 $('pw-input').value = '';
@@ -512,7 +690,7 @@
                     authError(m);
                 } else if (!signup) {
                     if (m === 'unconfirmed') {
-                        authError('Confirm your email first. Check your inbox for the link.');
+                        authError('Verify your email first. Check your inbox for the link.');
                     } else {
                         AUTH.fails++;
                         if (AUTH.fails >= 5) {
@@ -524,7 +702,8 @@
                     setAuthMode('signin');
                     authError('That email already has an account. Sign in, or tap Forgot password.');
                 } else if (m === 'confirm') {
-                    authError('Check your email to confirm your account, then sign in.');
+                    // Account is created but can't be used until the email link is opened.
+                    authOk('Almost done. We sent a link to ' + email + '. Open it to verify your email, then sign in.');
                 } else {
                     authError('We couldn’t create that account. Try again in a moment.');
                 }
@@ -539,9 +718,9 @@
             authError('');
             try {
                 await CONFIG.reset(email);
-                toast('If that email has an account, a reset link is on its way.');
+                authOk('We have sent you an email.'); // same message whether or not the email has an account
             } catch (e) {
-                authError('Couldn’t send the email right now. Try again in a minute.');
+                authError(e && e.status ? 'Please wait a minute and try again.' : 'Couldn’t reach the server. Check your connection.');
             }
         }
 
@@ -618,7 +797,7 @@
                     </span>
                     <span class="b-body">
                         <span class="b-name">${esc(p.name)}</span>
-                        <span class="b-meta">${esc(p.city)}, ${esc(p.category)}</span>
+                        <span class="b-meta">${esc(p.city)}, ${esc(p.category)}${esc(distLabel(p))}${isOpen(p) ? ' · Open now' : ''}</span>
                         ${p.description ? '<span class="b-desc">' + esc(p.description) + '</span>' : ''}
                     </span>
                 </button>
@@ -631,16 +810,16 @@
 
         // Featured order: matches to your saved spots first, new categories next,
         // spots you've been to last. Matched and unmatched are interleaved so every
-        // paying spot keeps exposure.
+        // paying spot keeps exposure. Sorting by distance or A-Z replaces this order.
         function featuredList() {
-            const list = PLACES.filter((p) => p.isFeatured && matches(p, filter));
+            const list = PLACES.filter((p) => p.isFeatured && visible(p));
+            if (sortMode !== 'rec') return sortList(list);
             if (!user) return list;
             const saved = PLACES.filter((p) => wish.includes(p.id) || been.includes(p.id));
             const cats = new Set(saved.map((p) => p.category));
-            const vibes = new Set(saved.map((p) => p.vibe));
             const done = list.filter((p) => been.includes(p.id));
             const rest = list.filter((p) => !been.includes(p.id));
-            const hit = rest.filter((p) => cats.has(p.category) || vibes.has(p.vibe));
+            const hit = rest.filter((p) => cats.has(p.category));
             const miss = rest.filter((p) => !hit.includes(p));
             const out = [];
             while (hit.length || miss.length) {
@@ -652,9 +831,9 @@
 
         function tryNewList() {
             const cats = new Set(PLACES.filter((p) => wish.includes(p.id) || been.includes(p.id)).map((p) => p.category));
-            const fresh = PLACES.filter((p) => !wish.includes(p.id) && !been.includes(p.id) && matches(p, filter));
+            const fresh = PLACES.filter((p) => !wish.includes(p.id) && !been.includes(p.id) && visible(p));
             const newCat = fresh.filter((p) => !cats.has(p.category));
-            return user && newCat.length ? newCat : fresh;
+            return sortList(user && newCat.length ? newCat : fresh);
         }
 
         function fill(id, list, emptyMsg) {
@@ -663,8 +842,8 @@
 
         function renderZones() {
             fill('featured-track', featuredList(), 'No featured spots for this filter. Try another one.');
-            fill('new-grid', tryNewList(), 'You’ve saved everything here. Pick another filter for fresh spots.');
-            fill('all-grid', PLACES.filter((p) => !p.isFeatured && matches(p, filter)), 'No other places match this filter.');
+            fill('new-track', tryNewList(), 'You’ve saved everything here. Pick another filter for fresh spots.');
+            fill('all-grid', sortList(PLACES.filter((p) => !p.isFeatured && visible(p))), 'No other places match this filter.');
         }
 
         function renderPills() {
@@ -673,14 +852,25 @@
             ).join('');
         }
 
+        function renderSheet() {
+            $('sort-opts').innerHTML = [['rec', 'Recommended'], ['near', 'Nearest to me'], ['az', 'A–Z']].map(([v, l]) =>
+                `<button type="button" class="pill ${sortMode === v ? 'on' : ''}" data-act="sort" data-value="${v}">${l}</button>`).join('');
+            $('dist-opts').innerHTML = [[0, 'Any distance'], [5, '5 mi'], [10, '10 mi'], [25, '25 mi']].map(([v, l]) =>
+                `<button type="button" class="pill ${maxMiles === v ? 'on' : ''}" data-act="dist" data-value="${v}">${l}</button>`).join('');
+        }
+
         function renderAuth() {
-            const btn = $('auth-btn');
+            const btn = $('auth-btn'), txt = btn.querySelector('.txt');
             if (user) {
-                btn.textContent = user.name + ' · Sign out';
+                txt.textContent = user.name + ' · Sign out';
                 btn.className = 'btn';
+                btn.setAttribute('aria-label', 'Signed in as ' + user.name + '. Tap to sign out.');
+                btn.title = 'Signed in as ' + user.name;
             } else {
-                btn.textContent = 'Sign in';
+                txt.textContent = 'Sign in';
                 btn.className = 'btn gold';
+                btn.setAttribute('aria-label', 'Sign in');
+                btn.title = 'Sign in';
             }
         }
 
@@ -756,6 +946,7 @@
             if (!el) {
                 // click on a backdrop closes it
                 if (e.target === $('drawer')) $('drawer').hidden = true;
+                if (e.target === $('sheet')) $('sheet').hidden = true;
                 if (e.target === $('auth-modal')) closeAuth();
                 return;
             }
@@ -766,11 +957,17 @@
                 case 'been': toggleBeen(id); break;
                 case 'filter': filter = el.dataset.value; renderPills(); renderZones(); break;
                 case 'lists': openLists(); break;
-                case 'auth': user ? signOut() : openAuth(); break;
-                case 'back': CONFIG.onBackToPage1(); break;
-                case 'scroll-left': $('featured-track').scrollBy({ left: -280, behavior: 'smooth' }); break;
-                case 'scroll-right': $('featured-track').scrollBy({ left: 280, behavior: 'smooth' }); break;
+                case 'auth':
+                    if (user) { if (confirm('Sign out of ' + user.name + '?')) signOut(); }
+                    else openAuth();
+                    break;
+                case 'back': VIEW ? (location.href = 'directory.html') : CONFIG.onBackToPage1(); break;
+                case 'scroll': $(el.dataset.target).scrollBy({ left: 280 * (+el.dataset.dir), behavior: 'smooth' }); break;
                 case 'close-drawer': $('drawer').hidden = true; break;
+                case 'sheet': renderSheet(); $('sheet').hidden = false; break;
+                case 'close-sheet': $('sheet').hidden = true; break;
+                case 'sort': setSort(el.dataset.value); break;
+                case 'dist': setDist(+el.dataset.value); break;
                 case 'close-auth': closeAuth(); break;
                 case 'auth-tab': setAuthMode(el.dataset.mode); break;
                 case 'toggle-pw': setPwVisible($('pw-input').type === 'password'); break;
@@ -790,6 +987,7 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 $('drawer').hidden = true;
+                $('sheet').hidden = true;
                 closeAuth();
             }
         });
@@ -808,15 +1006,25 @@
 
         ['click', 'keydown', 'pointerdown'].forEach((ev) => document.addEventListener(ev, touchSession, { passive: true }));
 
-        /* ---------- Password reset (link from the email lands here with #access_token=...&type=recovery) ---------- */
+        /* ---------- Links from emails land here with #access_token=...&type=recovery | signup ---------- */
         const hp = new URLSearchParams(location.hash.slice(1));
-        const REC = hp.get('type') === 'recovery' && hp.get('access_token') ? Object.fromEntries(hp) : null;
+        const HT = hp.get('type');
+        const REC = HT === 'recovery' && hp.get('access_token') ? Object.fromEntries(hp) : null;
         if (REC) {
             history.replaceState(null, '', location.pathname + location.search);
             $('reset-modal').hidden = false;
+        } else if (HT === 'signup' && hp.get('access_token')) {
+            const tokens = Object.fromEntries(hp);
+            history.replaceState(null, '', location.pathname + location.search);
+            AUTHAPI().adopt(tokens).then((u) => {
+                user = { name: u.name };
+                sv('qch:user', user);
+                renderAuth(); renderZones(); touchSession();
+                toast('Email verified. You’re signed in.');
+            }).catch(() => toast('Email verified. Please sign in.'));
         } else if (hp.get('error')) {
             history.replaceState(null, '', location.pathname + location.search);
-            setTimeout(() => toast('That reset link expired. Request a new one.'), 300);
+            setTimeout(() => toast('That link expired. Request a new one.'), 300);
         }
 
         $('reset-form').addEventListener('submit', async (e) => {
@@ -843,10 +1051,21 @@
         /* ============================================================
            START
            ============================================================ */
+        if (VIEW) { // "See all" pages: directory.html?view=featured | new | all
+            ['featured', 'new', 'all'].forEach((z) => { $('zone-' + z).hidden = z !== VIEW; });
+            $(VIEW === 'all' ? 'all-grid' : VIEW + '-track').className = 'grid';
+            document.querySelectorAll('.seeall, .arrows').forEach((el) => { el.hidden = true; });
+            document.querySelector('[data-act="back"]').textContent = '← Back to directory';
+            document.title = VIEWS[VIEW] + ' | QCHotspots';
+        }
         renderPills();
         renderAuth();
         renderZones();
         touchSession();
+        if (QP.get('signin') === '1') {
+            if (user && NEXT) location.href = NEXT;
+            else if (!user) setTimeout(() => openAuth(), 150);
+        }
     </script>
 </body>
 </html>
