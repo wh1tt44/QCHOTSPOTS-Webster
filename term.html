@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Terms &amp; Privacy | QCHotspots</title>
+<style>
+:root{--bg:#faf7f0;--p:#fff;--l:rgba(30,24,10,.12);--g:#f59e0b;--gt:#a15c07;--t:#1c1917;--d:#6b655a}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0a0c;--p:#121217;--l:rgba(255,255,255,.12);--g:#fbbf24;--gt:#fbbf24;--t:#f5f2ea;--d:#a09a8c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;line-height:1.65;padding-bottom:60px}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--l)}
+.brand{font-weight:800;color:var(--gt)}
+.btn{padding:8px 14px;border-radius:999px;border:1px solid var(--l);background:var(--p);color:var(--t);font-size:13px;text-decoration:none}
+main{max-width:720px;margin:0 auto;padding:20px 16px}
+h1{font-size:30px;margin:8px 0 4px}h2{font-size:20px;margin:30px 0 6px}
+p,li{font-size:15px}.dim{color:var(--d);font-size:13px}
+.box{background:var(--p);border:1px solid var(--l);border-left:4px solid var(--g);border-radius:14px;padding:14px 16px;margin:16px 0}
+a{color:var(--gt);font-weight:600}
+</style>
+</head>
+<body>
+<header><span class="brand">QCHotspots</span><a class="btn" href="directory.html">← Back to directory</a></header>
+<main>
+  <h1>Terms &amp; Privacy</h1>
+  <p class="dim">Last updated December 12, 2026</p>
+
+  <div class="box"><strong>Your information is never shared.</strong> We don’t sell it, rent it or hand it to other businesses. The short version is below, and the details follow.</div>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li><strong>Account details:</strong> your name and email, and a password that is stored in scrambled form. We can’t read it.</li>
+    <li><strong>Anonymous usage:</strong> a random ID for your browser, which pages and spots you open, and taps like directions or wishlist. If you’re signed in, this is tied to your account so one person counts once.</li>
+    <li><strong>Your lists:</strong> your Wishlist and Places You’ve Been are saved on your own device.</li>
+    <li><strong>Location:</strong> only if you tap Allow when you choose “Nearest to me”. It’s used on your device to work out distances and is never sent to us or stored.</li>
+  </ul>
+
+  <h2>How we use it</h2>
+  <p>To run QCHotspots: sign you in, send verification and password-reset emails, show you spots near you, and count how many people visit so we can tell local businesses how their listing is doing. Businesses see totals, never who you are.</p>
+
+  <h2>Who else touches it</h2>
+  <p>We use service providers only to run the site: a database and sign-in host, and an email sender for verification and reset emails. For listings that come from Google, reviews are loaded live from Google each time a page is opened, and Google’s own terms apply to that content.</p>
+
+  <h2>Your choices</h2>
+  <p>You can sign out any time, clear your saved lists by clearing your browser data, and turn location off in your browser settings. To delete your account or ask what we have, contact us at <span id="ce">the site owner</span>.</p>
+
+  <h2>Terms of use</h2>
+  <ul>
+    <li>QCHotspots is a directory of local Quad Cities businesses. Listings, hours, prices and photos come from the businesses or from public sources and can be out of date. Check with the business before you go.</li>
+    <li>Be honest and respectful. Don’t post false information, impersonate someone, or try to break or misuse the site.</li>
+    <li>Business owners are responsible for the accuracy of their listing and must have the right to use the photos and text they submit. We can edit, decline or remove any listing.</li>
+    <li>“Featured” placement is a paid option and doesn’t mean we endorse a business.</li>
+    <li>The site is provided as is. To the extent the law allows, QCHotspots isn’t liable for losses from using it or from a business you find through it.</li>
+    <li>We may update these terms. If we make a major change we’ll update the date above.</li>
+  </ul>
+
+  <p class="dim">Questions? Contact <span id="ce2">the site owner</span>.</p>
+</main>
+<script src="config.js"></script>
+<script>
+  const e = (window.QCH_CONFIG || {}).OWNER_EMAIL;
+  if (e) ["ce", "ce2"].forEach((id) => { const el = document.getElementById(id); el.innerHTML = ""; const a = document.createElement("a"); a.href = "mailto:" + e; a.textContent = e; el.appendChild(a); });
+</script>
+</body>
+</html>
