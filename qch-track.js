@@ -49,7 +49,8 @@
   window.QCH_AUTH = {
     async signUp({ name, email, password }) {
       let d;
-      try { d = await authCall("signup", { email, password, data: { name } }); }
+      const back = encodeURIComponent(new URL("directory.html", location.href).href);
+      try { d = await authCall("signup?redirect_to=" + back, { email, password, data: { name } }); }
       catch (e) { if (e.status === 422 || /already/i.test(e.message)) throw new Error("exists"); throw e; }
       // With email confirmation on, an existing email comes back as a user with no identities.
       const u = d.user || d;
@@ -81,6 +82,15 @@
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { const e = new Error(d.msg || d.message || "reset-failed"); e.status = r.status; throw e; }
+      setS(pack({ access_token: tokens.access_token, refresh_token: tokens.refresh_token, expires_in: +tokens.expires_in || 3600 }));
+      const m = d.user_metadata || {};
+      return { name: m.name || (d.email || "").split("@")[0] };
+    },
+    // Called with the tokens from the email-verification link (#access_token=...&type=signup).
+    async adopt(tokens) {
+      const r = await fetch(C.SUPABASE_URL + "/auth/v1/user", { headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + tokens.access_token } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error("adopt-failed");
       setS(pack({ access_token: tokens.access_token, refresh_token: tokens.refresh_token, expires_in: +tokens.expires_in || 3600 }));
       const m = d.user_metadata || {};
       return { name: m.name || (d.email || "").split("@")[0] };
